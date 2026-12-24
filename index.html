@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Conquista de mesa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07192b;--panel:#0d2438;--panel2:#132f47;--line:#24496a;--ink:#eef4f9;--mute:#94afc5;--acc:#ffc83d;--red:#ff4f4f;--me:#ffc83d;--disp:'Chakra Petch',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -416,6 +416,14 @@ async function startHost() {
   $('hFit').onclick = () => { view = { k: 1, tx: 0, ty: 0 }; applyView(); saveView(); };
   const playing = () => G.phase !== 'lobby' && G.owner.length === NT;
   function shade(hex, f) { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`; }
+  let texPat = null;
+  function landTex(g) {
+    if (!texPat) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      for (let i = 0; i < 260; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)'; x.fillRect(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5); }
+      texPat = c; }
+    const p = g.createPattern(texPat, 'repeat'); p.setTransform?.(new DOMMatrix().scale(.08)); return p;
+  }
+  document.fonts?.ready?.then(() => { statKey = ''; });
   function drawStatic() {
     const key = cw + 'x' + ch + fit.s.toFixed(3) + fit.ox.toFixed(1) + fit.oy.toFixed(1) + (playing() ? G.owner.join('') : 'L');
     if (key === statKey) return; statKey = key;
@@ -425,20 +433,20 @@ async function startHost() {
     // oceano azul vivo com ondinhas
     const bg = g.createLinearGradient(0, 0, 0, ch); bg.addColorStop(0, '#2b8ae0'); bg.addColorStop(1, '#1859ad');
     g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
-    const rg = g.createRadialGradient(cw / 2, ch * .45, 0, cw / 2, ch * .45, cw * .65); rg.addColorStop(0, '#ffffff22'); rg.addColorStop(1, '#00000022');
+    const rg = g.createRadialGradient(cw / 2, ch * .45, 0, cw / 2, ch * .45, cw * .62); rg.addColorStop(0, '#ffffff26'); rg.addColorStop(.7, '#00000000'); rg.addColorStop(1, '#00143a66');
     g.fillStyle = rg; g.fillRect(0, 0, cw, ch);
     g.strokeStyle = '#ffffff26'; g.lineWidth = Math.max(1, s * .22); g.lineCap = 'round'; g.beginPath();
     for (let i = 0; i < 520; i++) { const x = (Math.sin(i * 91.7) * .5 + .5) * cw, y = (Math.sin(i * 47.3 + 1) * .5 + .5) * ch, L = s * (1 + (i % 3));
       g.moveTo(x, y); g.lineTo(x + L, y - L * .25); }
     g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `italic 600 ${s * 1.45}px 'Chakra Petch',sans-serif`; g.fillStyle = '#e4f3ff88';
+    g.font = `600 ${s * 1.55}px Fredoka,'Chakra Petch',sans-serif`; g.fillStyle = '#0b2f63c0';
     OCEANS.forEach(([n, lon, lat]) => g.fillText(n, ...toS(...ll(lon, lat))));
     // nomes dos continentes
     M.conts.forEach((C, k) => {
       const [x, y] = toS(...ll(...CONT_LABEL[k]));
-      g.font = `700 ${s * 1.6}px 'Chakra Petch',sans-serif`; g.lineWidth = s * .35; g.strokeStyle = '#0b2a4f99';
-      g.strokeText(C.name, x, y); g.fillStyle = '#fff'; g.fillText(C.name, x, y);
+      g.font = `600 ${s * 1.7}px Fredoka,'Chakra Petch',sans-serif`; g.lineWidth = s * .3; g.strokeStyle = '#ffffff55';
+      g.strokeText(C.name, x, y); g.fillStyle = '#0b2350d0'; g.fillText(C.name, x, y);
     });
     // rotas marítimas: linhas brancas finas
     g.lineWidth = Math.max(1, s * .2); g.strokeStyle = '#ffffffc0'; g.lineCap = 'round';
@@ -457,20 +465,25 @@ async function startHost() {
     }
     // terra em vetores (unidades do mapa)
     g.save(); g.setTransform(dpr * s, 0, 0, dpr * s, dpr * fit.ox, dpr * fit.oy); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.lineWidth = 3.4; g.strokeStyle = '#8fdcff22'; g.stroke(M.land);          // água rasa em volta da costa
+    g.lineWidth = 1.8; g.strokeStyle = '#b5ecff33'; g.stroke(M.land);
     g.shadowColor = '#00204acc'; g.shadowBlur = 14 * dpr; g.shadowOffsetY = 4 * dpr; g.fillStyle = '#2a3b48'; g.fill(M.land, 'evenodd'); g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.lineWidth = .9; g.strokeStyle = '#9fdcff30'; g.stroke(M.land);
     // continentes com cor única; leve sombreado nas bordas
     M.conts.forEach((C, k) => {
       g.fillStyle = CONT_FILL[k]; g.fill(C.path, 'evenodd');
-      g.save(); g.clip(C.path, 'evenodd'); g.lineWidth = 1.6; g.strokeStyle = '#00000026'; g.stroke(C.path); g.restore();
+      g.save(); g.clip(C.path, 'evenodd');
+      g.fillStyle = landTex(g); g.fill(C.path, 'evenodd');                                   // textura de impressão
+      g.lineWidth = 2.6; g.strokeStyle = '#00000030'; g.stroke(C.path);                     // sombra interna
+      g.translate(-.18, -.22); g.lineWidth = .5; g.strokeStyle = '#ffffff55'; g.stroke(C.path);   // realce
+      g.restore();
     });
     // divisas: uma linha só por fronteira, com traçado irregular
     g.strokeStyle = '#1d140acc'; g.lineWidth = .2; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(M.borders);
-    g.lineWidth = .35; g.strokeStyle = '#ffffffee'; g.stroke(M.land);
+    g.lineWidth = .34; g.strokeStyle = '#ffffffc8'; g.stroke(M.land); g.lineWidth = .12; g.strokeStyle = '#10233a'; g.stroke(M.land);
     g.restore();
     // nomes dos territórios em etiquetas, posicionadas sem colidir com marcadores e outras etiquetas
-    g.font = `700 ${s * 1.85}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const R = s * 1.75, h = s * 2.5;
+    g.font = `700 ${s * 2.05}px Fredoka,'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const R = s * 1.75, h = s * 2.4;
     const badges = M.terr.map(T => { const [x, y] = toS(T.lx, T.ly + .4); return [x - R * 1.2, y - R * 1.2, x + R * 1.2, y + R * 1.2]; });
     const hit = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
     const placed = [];
@@ -487,7 +500,7 @@ async function startHost() {
       }
       const x = bx + best[0], y = by + best[1];
       placed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
-      g.fillStyle = '#0a1b30cc'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h, h * .35) : g.rect(x - w / 2, y - h / 2, w, h); g.fill();
+      g.lineWidth = s * .62; g.strokeStyle = '#132538'; g.strokeText(T.name, x, y + h * .04);
       g.fillStyle = '#fff'; g.fillText(T.name, x, y + h * .04);
     });
   }
@@ -502,9 +515,15 @@ async function startHost() {
       const col = G.players[G.owner[t]]?.color || '#888', n = parseInt(col.slice(1), 16);
       const light = ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) > 150;
       ctx.beginPath(); ctx.arc(x, y + R * .12, R * k * 1.2, 0, 7); ctx.fillStyle = '#00000066'; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, R * k, 0, 7); ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = Math.max(2, R * .16); ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.fillStyle = light ? '#111' : '#fff'; ctx.font = `700 ${R * 1.05 * k}px 'Chakra Petch',sans-serif`; ctx.fillText(tr, x, y + R * .06);
+      const gb = ctx.createRadialGradient(x - R * .35 * k, y - R * .4 * k, R * .1, x, y, R * k);
+      gb.addColorStop(0, lit(col, .45)); gb.addColorStop(.6, col); gb.addColorStop(1, lit(col, -.25));
+      ctx.beginPath(); ctx.arc(x, y, R * k, 0, 7); ctx.fillStyle = gb; ctx.fill();
+      ctx.lineWidth = Math.max(2, R * .2); ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, R * k * 1.12, 0, 7); ctx.lineWidth = Math.max(1, R * .07); ctx.strokeStyle = '#13253888'; ctx.stroke();
+      ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.ellipse(x - R * .1 * k, y - R * .48 * k, R * .55 * k, R * .26 * k, 0, 0, 7); ctx.fill();
+      ctx.font = `700 ${R * 1.1 * k}px Fredoka,'Chakra Petch',sans-serif`; ctx.lineJoin = 'round';
+      if (!light) { ctx.lineWidth = R * .18; ctx.strokeStyle = '#00000055'; ctx.strokeText(tr, x, y + R * .08); }
+      ctx.fillStyle = light ? '#111' : '#fff'; ctx.fillText(tr, x, y + R * .08);
     });
   }
   function hilite(t, rgba) { ctx.save(); ctx.setTransform(dpr * fit.s, 0, 0, dpr * fit.s, dpr * fit.ox, dpr * fit.oy); ctx.fillStyle = rgba; ctx.fill(M.paths[t], 'evenodd'); ctx.restore(); }
