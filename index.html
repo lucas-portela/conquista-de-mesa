@@ -420,10 +420,25 @@ async function startHost() {
     g.strokeStyle = '#1d140acc'; g.lineWidth = .2; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(M.borders);
     g.lineWidth = .35; g.strokeStyle = '#ffffffee'; g.stroke(M.land);
     g.restore();
-    // nomes dos territórios em etiquetas
+    // nomes dos territórios em etiquetas, posicionadas sem colidir com marcadores e outras etiquetas
     g.font = `700 ${Math.max(10, s * 1.55)}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    M.terr.forEach(T => {
-      const [x, y] = toS(T.lx, T.ly - 2.6), w = g.measureText(T.name).width + s * 1.2, h = Math.max(13, s * 2.1);
+    const R = Math.max(10, s * 1.45), h = Math.max(13, s * 2.1);
+    const badges = M.terr.map(T => { const [x, y] = toS(T.lx, T.ly + .4); return [x - R * 1.2, y - R * 1.2, x + R * 1.2, y + R * 1.2]; });
+    const hit = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
+    const placed = [];
+    // territórios em áreas apertadas primeiro
+    const order = M.terr.map((T, t) => t).sort((a, b) => badges.filter(B => hit(B, badges[a])).length < badges.filter(B => hit(B, badges[b])).length ? 1 : -1);
+    order.forEach(t => {
+      const T = M.terr[t], w = g.measureText(T.name).width + s * 1.2, [bx, by] = toS(T.lx, T.ly + .4);
+      const cand = [[0, -R - h * .7], [0, R + h * .7], [-(R + w / 2 + 3), 0], [R + w / 2 + 3, 0], [-(w / 2), -R - h * .7], [w / 2, -R - h * .7], [-(w / 2), R + h * .7], [w / 2, R + h * .7], [0, -R - h * 1.8], [0, R + h * 1.8]];
+      let best = cand[0], bestN = 1e9;
+      for (const [dx, dy] of cand) {
+        const r = [bx + dx - w / 2, by + dy - h / 2, bx + dx + w / 2, by + dy + h / 2];
+        const n = placed.filter(P => hit(P, r)).length * 2 + badges.filter((B, k) => hit(B, r)).length;
+        if (n < bestN) { bestN = n; best = [dx, dy]; if (!n) break; }
+      }
+      const x = bx + best[0], y = by + best[1];
+      placed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
       g.fillStyle = '#0a1b30cc'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h, h * .35) : g.rect(x - w / 2, y - h / 2, w, h); g.fill();
       g.fillStyle = '#fff'; g.fillText(T.name, x, y + h * .04);
     });
