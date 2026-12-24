@@ -653,8 +653,9 @@ async function startHost() {
       if (sel?.[0] != null) hilite(sel[0], `rgba(255,255,255,${.25 + pulse})`);
       if (sel?.[1] != null) hilite(sel[1], `rgba(255,70,70,${.3 + pulse})`);
     }
+    if (play) drawBadges(now);
     stepFX(dt, now);
-    if (play) { drawPending(now); drawBadges(now); }
+    if (play) drawPending(now);
     if (play && G.phase !== 'fim') drawCursor(G.players[G.turn].color, hover >= 0 ? M.terr[hover].name : '');
     ctx.restore();
     requestAnimationFrame(frame);
@@ -690,14 +691,19 @@ async function startHost() {
     if (alive.length === 1) return win(alive[0], 'Último exército de pé.');
   }
   function beginTurn() {
-    G.phase = 'reforco'; G.toPlace = reinf(G.turn); G.conquered = false; G.pending = null; G.occupy = null;
+    G.general = Math.max(3, Math.floor(owned(G.turn) / 2));
+    G.contPool = M.conts.map((C, k) => ownsCont(G.turn, k) ? C.bonus : 0);
+    G.firstRound = G.turnsPlayed < G.players.filter(p => p.alive).length;
+    G.phase = 'reforco'; G.toPlace = G.general + G.contPool.reduce((a, b) => a + b, 0); G.conquered = false; G.pending = null; G.occupy = null;
     G.movedIn = new Array(NT).fill(0); G.sel = null; cur.x = cw / 2; cur.y = ch / 2;
     const p = G.players[G.turn];
-    G.msg = `${p.name} recebe ${G.toPlace} exércitos${p.cards.length >= 5 ? ' · troca de cartas obrigatória' : ''}`;
+    const cb = G.contPool.map((v, k) => v ? `+${v} ${M.conts[k].name}` : '').filter(Boolean).join(', ');
+    G.msg = `${p.name} recebe ${G.toPlace} exércitos${cb ? ` (${cb})` : ''}${G.firstRound ? ' · 1ª rodada: só distribuição' : ''}${p.cards.length >= 5 ? ' · troca obrigatória' : ''}`;
   }
   function nextTurn() {
     const p = G.players[G.turn];
     if (G.conquered && G.deck.length) p.cards.push(G.deck.pop());
+    G.turnsPlayed++;
     let n = G.turn;
     do { n = (n + 1) % G.players.length; if (n === 0) G.round++; } while (!G.players[n].alive);
     G.turn = n; beginTurn();
@@ -710,7 +716,7 @@ async function startHost() {
     // objetivos: 8 padrão + destruir cada cor em jogo
     const pool = shuffle([...OBJECTIVES, ...G.players.map((p, i) => ({ k: 'kill', target: i, txt: `Destruir totalmente os exércitos ${COLOR_NAMES[i]}s (${p.name}). Se outro jogador eliminá-los, conquiste 24 territórios.` }))]);
     G.players.forEach((p, i) => { const j = pool.findIndex(o => !(o.k === 'kill' && o.target === i)); p.obj = pool.splice(j, 1)[0]; });
-    G.turn = Math.floor(Math.random() * n); G.round = 1;
+    G.turn = Math.floor(Math.random() * n); G.round = 1; G.turnsPlayed = 0;
     beginTurn(); broadcast();
   }
   function eliminate(def, by) {
@@ -731,11 +737,19 @@ async function startHost() {
     G.battle = { id: ++bid, from: P.from, to: P.to, ar, dr, lossA, lossD, took, atk: G.turn, def };
     if (took) {
       G.owner[P.to] = G.turn; G.troops[P.to] = 0; G.conquered = true;
-      G.occupy = { from: P.from, to: P.to, min: Math.max(1, Math.min(P.a, G.troops[P.from] - 1)), max: G.troops[P.from] - 1 };
+      G.occupy = { from: P.from, to: P.to, min: 1, max: Math.max(1, Math.min(P.a, G.troops[P.from] - 1)) };
       G.msg = `${G.players[G.turn].name} conquistou ${M.terr[P.to].name}!`;
       if (!G.owner.includes(def)) eliminate(def, G.turn);
     } else G.msg = `${M.terr[P.to].name} resistiu ao ataque`;
     checkEnd(); broadcast();
+  }
+  function placeOn(t, n, pi, say) {
+    if (G.phase !== 'reforco' || G.owner[t] !== pi) return;
+    const k = M.terr[t].cont, avail = G.general + G.contPool[k];
+    if (!avail) return say?.(`Esses exércitos são de bônus de continente: coloque em ${G.contPool.map((v, c) => v ? M.conts[c].name : '').filter(Boolean).join(' ou ')}`);
+    n = Math.max(0, Math.min(n, avail)); if (!n) return;
+    const fromCont = Math.min(n, G.contPool[k]); G.contPool[k] -= fromCont; G.general -= n - fromCont;
+    G.troops[t] += n; G.toPlace -= n;
   }
   function tapAt(pi, peer) {
     const t = hitTerr(cur.x, cur.y), say = m => peer && sendPriv?.({ toast: m }, peer);
@@ -743,7 +757,7 @@ async function startHost() {
     const mine = G.owner[t] === pi, s = G.sel || [null, null];
     if (G.phase === 'reforco') {
       if (!mine) return say('Escolha um território seu');
-      if (s[0] === t && G.toPlace > 0) { G.troops[t]++; G.toPlace--; }
+      if (s[0] === t && G.toPlace > 0) placeOn(t, 1, pi, say);
       G.sel = [t, null];
     } else if (G.phase === 'ataque') {
       if (G.pending || G.occupy) return;
@@ -778,14 +792,13 @@ async function startHost() {
       case 'tap': tapAt(pi, peer); break;
       case 'clear': G.sel = null; break;
       case 'place': {
-        const n = Math.min(d.n | 0, G.toPlace);
-        if (G.phase === 'reforco' && G.owner[t] === pi && n > 0) { G.troops[t] += n; G.toPlace -= n; }
+        placeOn(t, d.n | 0, pi, m => sendPriv?.({ toast: m }, peer));
         break;
       }
       case 'trade': {
         const idx = [...new Set(d.idx)].filter(i => me.cards[i]), cs = idx.map(i => me.cards[i]);
         if (G.phase !== 'reforco' || !validSet(cs)) return;
-        const bonus = TRADE(G.trades++); G.toPlace += bonus;
+        const bonus = TRADE(G.trades++); G.toPlace += bonus; G.general += bonus;
         let extra = 0; cs.forEach(c => { if (c.t >= 0 && G.owner[c.t] === pi) { G.troops[c.t] += 2; extra += 2; } });
         me.cards = me.cards.filter((c, i) => !idx.includes(i));
         G.deck = shuffle([...G.deck, ...cs]);
@@ -793,7 +806,7 @@ async function startHost() {
         break;
       }
       case 'toAttack':
-        if (G.phase === 'reforco' && G.toPlace === 0) {
+        if (G.phase === 'reforco' && G.toPlace === 0 && !G.firstRound) {
           if (me.cards.length >= 5) { sendPriv?.({ toast: 'Com 5 cartas a troca é obrigatória' }, peer); return; }
           G.phase = 'ataque'; G.sel = null;
         }
@@ -810,7 +823,7 @@ async function startHost() {
       case 'occupy': {
         const O = G.occupy; if (!O) return;
         const n = Math.max(O.min, Math.min(O.max, d.n | 0));
-        G.troops[O.from] -= n; G.troops[O.to] = n; G.occupy = null;
+        G.troops[O.from] -= n; G.troops[O.to] = n; G.movedIn[O.to] += n; G.occupy = null;   // quem ocupou já se deslocou neste turno
         break;
       }
       case 'toMove': if (G.phase === 'ataque' && !G.pending && !G.occupy) { G.phase = 'mover'; G.sel = null; } break;
@@ -822,6 +835,10 @@ async function startHost() {
       }
       case 'endTurn':
         if ((G.phase === 'ataque' || G.phase === 'mover') && !G.pending && !G.occupy) nextTurn();
+        else if (G.phase === 'reforco' && G.firstRound && G.toPlace === 0) {
+          if (me.cards.length >= 5) { sendPriv?.({ toast: 'Com 5 cartas a troca é obrigatória' }, peer); return; }
+          nextTurn();
+        }
         break;
     }
     checkEnd(); broadcast();
@@ -871,7 +888,7 @@ async function startHost() {
   $('hSkip').onclick = () => {
     if (G.phase === 'lobby' || G.phase === 'fim') return;
     if (G.pending) resolve();
-    if (G.occupy) { const O = G.occupy; G.troops[O.from] -= O.min; G.troops[O.to] = O.min; G.occupy = null; }
+    if (G.occupy) { const O = G.occupy; G.troops[O.from] -= O.max; G.troops[O.to] = O.max; G.occupy = null; }
     nextTurn(); broadcast();
   };
   setInterval(() => { $('lNet').textContent = netText(); }, 1500);
@@ -925,7 +942,7 @@ async function startPlayer(code, name) {
   P.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     const a = b.dataset.a, v = +b.dataset.v;
-    if (a === 'place') send({ type: 'place', t: sel[0], n: v === 0 ? S.toPlace : v });
+    if (a === 'place') send({ type: 'place', t: sel[0], n: v === 0 ? 999 : v });
     else if (a === 'qty') { qty = Math.max(1, qty + v); render(); }
     else if (a === 'attack') send({ type: 'attack', from: sel[0], to: sel[1], dice: v });
     else if (a === 'occupy') { send({ type: 'occupy', n: qty }); qty = 1; }
@@ -983,18 +1000,23 @@ async function startPlayer(code, name) {
         <button class="ghost big" data-a="obj">Ver meu objetivo</button><h2 style="margin-top:12px;font-size:18px">Suas cartas</h2>${handHTML(false)}`;
     } else if (S.phase === 'reforco') {
       h = `<h2>Coloque ${S.toPlace} exército${S.toPlace === 1 ? '' : 's'}</h2>`;
+      const cp = (S.contPool || []).map((v, k) => v ? `<b>${v}</b> só na ${esc(M.conts[k].name)}` : '').filter(Boolean);
+      if (cp.length && S.toPlace) h += `<div class="banner">Bônus de continente: ${cp.join(', ')}.</div>`;
+      if (S.firstRound) h += `<div class="banner">Primeira rodada: só distribuição de exércitos, sem ataques.</div>`;
+      const here = sel[0] == null ? 0 : (S.general ?? S.toPlace) + ((S.contPool || [])[M.terr[sel[0]].cont] || 0);
       if (S.toPlace > 0) {
         h += sel[0] == null ? '<p>Mova o cursor até um território seu e toque no trackpad. Tocar de novo no mesmo território coloca +1.</p>'
           : `<p>Em <b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]})</p>
-             <div class="row"><button data-a="place" data-v="1">+1</button><button data-a="place" data-v="5" ${S.toPlace < 5 ? 'disabled' : ''}>+5</button><button class="main" data-a="place" data-v="0">Todos (${S.toPlace})</button></div>`;
-      } else h += `<button class="big main" data-a="toAttack" ${hand.length >= 5 ? 'disabled' : ''}>Ir para o ataque</button>`;
+             <div class="row"><button data-a="place" data-v="1">+1</button><button data-a="place" data-v="5" ${here < 5 ? 'disabled' : ''}>+5</button><button class="main" data-a="place" data-v="0" ${here ? '' : 'disabled'}>Todos (${here})</button></div>`;
+      } else h += S.firstRound ? `<button class="big main" data-a="endTurn" ${hand.length >= 5 ? 'disabled' : ''}>Encerrar turno</button>`
+        : `<button class="big main" data-a="toAttack" ${hand.length >= 5 ? 'disabled' : ''}>Ir para o ataque</button>`;
       h += `<h2 style="margin-top:12px;font-size:18px">Cartas</h2>${handHTML(true)}`;
     } else if (S.phase === 'ataque') {
       if (S.occupy) {
         const O = S.occupy; qty = Math.max(O.min, Math.min(O.max, qty));
         h = `<h2>Conquistou ${esc(T[O.to].name)}!</h2><p>Quantos exércitos mover para lá?</p>
           <div class="step"><button data-a="qty" data-v="-1">−</button><b>${qty}</b><button data-a="qty" data-v="1">+</button></div>
-          <p style="text-align:center;font-size:13px">mínimo ${O.min} · máximo ${O.max}</p><button class="big main" data-a="occupy">Ocupar</button>`;
+          <p style="text-align:center;font-size:13px">mínimo ${O.min} · máximo ${O.max} (os dados usados no ataque)</p><button class="big main" data-a="occupy">Ocupar</button>`;
       } else if (S.pending) {
         h = `<h2>Mísseis prontos…</h2><p>${esc(S.players[S.owner[S.pending.to]].name)} está rolando a defesa.</p>`;
       } else {
