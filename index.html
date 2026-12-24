@@ -84,6 +84,7 @@ input{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--l
       <div class="lp">Escaneie ou digite o código</div>
       <div class="code" id="lCode"></div>
       <div class="lp" id="lCount">Aguardando jogadores…</div>
+      <div class="lp" id="lNet" style="font-size:13px"></div>
       <div class="row"><button id="lNew">Outro mapa</button><button id="lStart" class="main" disabled>Começar</button></div>
     </div>
   </div>
@@ -139,6 +140,11 @@ input{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--l
 /* ================= Config ================= */
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.20/+esm';
 const APP_ID = 'conquista-de-mesa-proto-v1';
+/* servidores de sinalização (nostr) usados para os celulares se acharem */
+const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://relay.nostr.band'];
+/* TURN: necessário em 4G/5G. Cole aqui as credenciais (ex.: conta grátis da Metered → TURN Server → Add Credential → ICE Servers Array) */
+const TURN = [];
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, ...TURN];
 const COLORS = ['#ff4d4d', '#3d8bff', '#2ecc71', '#ffd23f', '#b06cff', '#ff8c2b'];
 const CONT_COLORS = ['#4a6b52', '#7a6a45', '#4d5e78', '#6e4f5f', '#55706f'];
 const NAMES = ['Aurora','Brumas','Cinzal','Dunas','Esmeral','Faroeste','Garoa','Horizonte','Ilhéu','Jade','Karst','Lúmen',
@@ -316,7 +322,7 @@ function battleHTML(B, S) {
 }
 
 /* ================= Rede ================= */
-let room, sendState, sendPriv, sendAct, onState, onPriv, onAct;
+let relaySockets = null, room, sendState, sendPriv, sendAct, onState, onPriv, onAct;
 /* aceita o formato em lista [enviar, receber] e, por segurança, um formato em objeto */
 function action(name) {
   const r = room.makeAction(name);
@@ -328,11 +334,24 @@ function action(name) {
 }
 async function connect(code) {
   const T = await import(TRYSTERO);
-  room = T.joinRoom({ appId: APP_ID }, 'mesa-' + code);
+  room = T.joinRoom({ appId: APP_ID, relayUrls: RELAYS, relayRedundancy: RELAYS.length, rtcConfig: { iceServers: ICE } }, 'mesa-' + code);
+  relaySockets = T.getRelaySockets || null;
   [sendState, onState] = action('state');
   [sendPriv, onPriv] = action('priv');
   [sendAct, onAct] = action('act');
   return room;
+}
+
+/* diagnóstico: servidores de sinalização conectados e celulares ligados */
+function netStatus() {
+  let ok = 0, tot = RELAYS.length;
+  try { const so = relaySockets?.(); if (so) { const v = Object.values(so); tot = v.length || tot; ok = v.filter(w => w?.readyState === 1).length; } } catch (e) {}
+  let peers = 0; try { peers = Object.keys(room?.getPeers?.() || {}).length; } catch (e) {}
+  return { ok, tot, peers, turn: TURN.length > 0 };
+}
+function netText() {
+  const n = netStatus();
+  return `Sinalização ${n.ok}/${n.tot} · ${n.peers} aparelho(s) ligado(s) · TURN ${n.turn ? 'ativo' : 'não configurado'}`;
 }
 
 /* ================= HOST (mapa) ================= */
@@ -569,6 +588,7 @@ async function startHost() {
     }
   }
   try { await navigator.wakeLock?.request('screen'); } catch (e) {}
+  setInterval(() => { $('lNet').textContent = netText(); }, 1500);
   renderHUD(); requestAnimationFrame(frame);
 }
 
@@ -654,7 +674,14 @@ async function startPlayer(code, name) {
       ${hand.length >= 5 ? '<p style="color:#ffd23f">Com 5 cartas, troque assim que puder.</p>' : ''}`;
   }
   function render() {
-    if (!S) { P.innerHTML = '<h2>Procurando a mesa…</h2><p>Confira o código. O mapa precisa estar aberto.</p><button class="big" data-a="hello">Tentar de novo</button>'; return; }
+    if (!S) {
+      const n = netStatus();
+      const hint = n.ok === 0 ? 'Não consegui falar com os servidores de sinalização. Confira a internet.'
+        : n.peers === 0 ? (n.turn ? 'Procurando o mapa… confira o código.' : 'Os servidores responderam, mas a ligação direta com o mapa não fecha. Em 4G/5G isso costuma exigir um servidor TURN. Teste com todos na mesma Wi-Fi ou no roteador do celular do mapa.')
+        : 'Ligado. Aguardando o mapa responder…';
+      P.innerHTML = `<h2>Procurando a mesa…</h2><p>${hint}</p><p style="font-size:13px">${netText()}</p><button class="big" data-a="hello">Tentar de novo</button>`;
+      return;
+    }
     if (me < 0) { P.innerHTML = '<h2>Partida já começou</h2><p>Só quem entrou na sala de espera pode jogar.</p>'; return; }
     const my = S.players[me], cur = S.players[S.turn], T = M.terr;
     document.documentElement.style.setProperty('--me', my.color);
@@ -740,7 +767,8 @@ async function startPlayer(code, name) {
       R.classList.remove('hide'); clearTimeout(defBattle); defBattle = setTimeout(() => R.classList.add('hide'), 3500);
     }
   }
-  setInterval(() => { if (S?.pending && S.owner[S.pending.to] === me) render(); }, 1000);
+  setInterval(() => { if (!S || (S?.pending && S.owner[S.pending.to] === me)) render(); }, 1000);
+  setInterval(() => { if (!S) hello(); }, 3000);
   try { await navigator.wakeLock?.request('screen'); } catch (e) {}
   render();
 }
