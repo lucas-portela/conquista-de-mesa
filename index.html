@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Conquista de mesa</title>
+<style>
+:root{color-scheme:dark;--bg:#0c2233;--card:#13283a;--line:#24435c;--ink:#eef3f7;--mute:#9db3c4;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{min-height:44px;font:600 16px system-ui;border:0;border-radius:12px;padding:0 16px;background:#2a4a63;color:#fff;cursor:pointer}
+button.main{background:var(--acc);color:#1a1300}
+button.red{background:#e5484d}
+button:disabled{opacity:.35}
+button:focus-visible,input:focus-visible{outline:3px solid #fff}
+input{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0a1b29;color:var(--ink);padding:0 12px;width:100%}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ===== Início ===== -->
+<style>
+#home{position:fixed;inset:0;display:grid;place-items:center;padding:20px;overflow:auto}
+#home .box{width:min(100%,420px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+#home h1{font-size:34px;line-height:1.05;margin:0 0 6px}
+#home p{color:var(--mute);margin:0 0 18px;font-size:15px}
+#home .or{color:var(--mute);text-align:center;margin:18px 0;font-size:14px}
+#home label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+#home button{width:100%;margin-top:12px}
+#err{color:#ff8b8b;font-size:14px;margin-top:12px;min-height:18px}
+</style>
+<div id="home">
+  <div class="box">
+    <h1>Conquista de mesa</h1>
+    <p>Um celular vira o mapa no projetor. Os outros entram como controle dos jogadores.</p>
+    <button id="bHost" class="main">Esta tela é o mapa</button>
+    <div class="or">ou entre como jogador</div>
+    <label for="iCode">Código da mesa</label>
+    <input id="iCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Ex.: KMTR">
+    <label for="iName">Seu nome</label>
+    <input id="iName" maxlength="14" autocomplete="off" placeholder="Seu nome">
+    <button id="bJoin">Entrar como jogador</button>
+    <div id="err"></div>
+  </div>
+</div>
+
+<!-- ===== Mapa (host) ===== -->
+<style>
+#host{position:fixed;inset:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:12px;top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#hud .pill{background:#000a;border-radius:999px;padding:8px 16px;font-weight:700;font-size:clamp(14px,2vw,22px)}
+#hud button{pointer-events:auto;min-height:36px;font-size:13px;background:#0008}
+#plist{position:absolute;right:10px;top:10px;display:grid;gap:6px;width:clamp(150px,17vw,240px)}
+#plist .p{background:#000a;border-radius:12px;padding:8px 12px;border-left:6px solid;font-size:clamp(13px,1.4vw,18px)}
+#plist .p.on{outline:3px solid #fff}
+#plist .p.off{opacity:.45}
+#plist small{display:block;color:var(--mute);font-size:.8em}
+#lobby{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a1b29f2;border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;gap:22px;align-items:center;max-width:94vw}
+#qr{flex:none;background:#fff;padding:10px;border-radius:12px;line-height:0}
+#qr img,#qr canvas{display:block;width:180px;height:180px}
+#lobby .code{font-size:clamp(40px,7vw,72px);font-weight:800;letter-spacing:.12em;line-height:1}
+#lobby .lp{color:var(--mute);font-size:15px;margin:6px 0 12px}
+#lobby .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#battle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000d;border-radius:22px;padding:22px 30px;text-align:center;min-width:min(90vw,520px)}
+#battle .t{font-size:clamp(18px,2.6vw,30px);font-weight:700;margin-bottom:14px}
+.dice{display:flex;gap:10px;justify-content:center;margin:8px 0}
+.die{width:clamp(44px,6vw,72px);aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font:800 clamp(24px,3.6vw,42px) system-ui;position:relative}
+.die.a{background:#e5484d;color:#fff}.die.d{background:#ffd23f;color:#1a1300}
+.die.x{opacity:.35}
+.die.win::after{content:'';position:absolute;inset:-5px;border:3px solid #fff;border-radius:17px}
+#battle .r{margin-top:12px;font-size:clamp(15px,2vw,22px);color:#dde}
+#winner{position:absolute;inset:0;display:grid;place-items:center;background:#000c;font-size:clamp(30px,6vw,70px);font-weight:800;text-align:center}
+</style>
+<div id="host" class="hide">
+  <canvas id="map"></canvas>
+  <div id="hud"><span class="pill" id="hCode"></span><span class="pill" id="hTurn"></span><button id="hSkip" class="hide">Pular vez</button><button class="fsBtn">Tela cheia</button></div>
+  <div id="plist"></div>
+  <div id="lobby">
+    <div id="qr"></div>
+    <div>
+      <div class="lp">Escaneie ou digite o código</div>
+      <div class="code" id="lCode"></div>
+      <div class="lp" id="lCount">Aguardando jogadores…</div>
+      <div class="row"><button id="lNew">Outro mapa</button><button id="lStart" class="main" disabled>Começar</button></div>
+    </div>
+  </div>
+  <div id="battle" class="hide"></div>
+  <div id="winner" class="hide"></div>
+</div>
+
+<!-- ===== Controle (jogador) ===== -->
+<style>
+#ctl{position:fixed;inset:0;display:flex;flex-direction:column}
+#cTop{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a1b29;border-bottom:4px solid var(--me,#555)}
+#cTop b{font-size:18px}
+#cTop span{margin-left:auto;color:var(--mute);font-size:14px;text-align:right}
+#cTop .fsBtn{min-height:36px;font-size:13px;padding:0 12px}
+#pad{flex:1 1 40%;min-height:200px;margin:10px;border-radius:18px;touch-action:none;display:grid;place-items:center;text-align:center;padding:16px;color:#9db3c4;font-size:15px;
+  background:radial-gradient(circle,#ffffff18 1.2px,transparent 1.4px) 0 0/22px 22px,#0f2435;border:2px solid var(--me,#24435c)}
+#pad.off{opacity:.35;border-color:#24435c}
+#pad.act{background-color:#163049}
+#pad b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+#cPanel{padding:12px 14px;background:#0a1b29;border-top:1px solid var(--line);overflow:auto;flex:0 1 auto;max-height:52vh}
+#cPanel h2{font-size:20px;margin:0 0 4px;line-height:1.15}
+#cPanel p{margin:0 0 10px;color:var(--mute);font-size:15px}
+#cPanel .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#cPanel .row button{flex:1 1 30%}
+#cPanel .big{width:100%;min-height:54px;font-size:18px}
+.step{display:flex;align-items:center;gap:10px}
+.step b{font-size:26px;min-width:2ch;text-align:center}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px}
+.card{flex:none;width:74px;height:98px;border-radius:10px;background:#f3efe4;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;text-align:center;padding:4px;border:3px solid transparent;cursor:pointer}
+.card .s{font-size:32px;line-height:1}
+.card.sel{border-color:var(--acc);transform:translateY(-4px)}
+.lobbyP{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.lobbyP div{padding:8px 12px;border-radius:10px;background:#13283a;border-left:6px solid}
+#defend{position:fixed;inset:0;background:#000d;display:grid;place-items:center;padding:20px;z-index:9}
+#defend .box{background:var(--card);border-radius:18px;padding:22px;text-align:center;width:min(100%,380px)}
+#defend h2{margin:0 0 8px;font-size:24px}
+#defend button{width:100%;min-height:64px;font-size:20px;margin-top:14px}
+#res{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000e;border-radius:16px;padding:12px 18px;text-align:center;z-index:8;width:min(94vw,380px)}
+#res .die{width:44px;font-size:24px;border-radius:10px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000e;padding:10px 16px;border-radius:12px;font-size:14px;z-index:10}
+</style>
+<div id="ctl" class="hide">
+  <div id="cTop"><b id="cName"></b><span id="cInfo">Conectando…</span><button class="fsBtn">Tela cheia</button></div>
+  <div id="pad" class="off"><div><b>Trackpad</b>Arraste para mover o cursor no mapa<br>Toque para selecionar</div></div>
+  <div id="cPanel"></div>
+  <div id="defend" class="hide"></div>
+  <div id="res" class="hide"></div>
+  <div id="toast" class="hide"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+/* ================= Config ================= */
+const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.20/+esm';
+const APP_ID = 'conquista-de-mesa-proto-v1';
+const COLORS = ['#ff4d4d', '#3d8bff', '#2ecc71', '#ffd23f', '#b06cff', '#ff8c2b'];
+const CONT_COLORS = ['#4a6b52', '#7a6a45', '#4d5e78', '#6e4f5f', '#55706f'];
+const NAMES = ['Aurora','Brumas','Cinzal','Dunas','Esmeral','Faroeste','Garoa','Horizonte','Ilhéu','Jade','Karst','Lúmen',
+  'Maresia','Névoa','Orvalho','Pedrosa','Quartzo','Recife','Serrania','Tundra','Umbral','Vale Rubro','Xisto','Zênite'];
+const CONT_NAMES = ['Boreal', 'Austral', 'Oriente', 'Poente', 'Centro'];
+const SYM = ['▲', '■', '●', '★'];
+const COLS = 22, ROWS = 13, NT = 24, NC = 5;
+const PHASE = { lobby: 'Sala de espera', reforco: 'Reforço', ataque: 'Ataque', mover: 'Remanejar', fim: 'Fim de jogo' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ================= Mapa procedural ================= */
+function rng(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function genMap(seed) {
+  const r = rng(seed), sq = Math.sqrt(3);
+  let cells = [], grid = {};
+  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+    const nx = (col + .5 * (row & 1)) / (COLS - .5) * 2 - 1, ny = row / (ROWS - 1) * 2 - 1;
+    const wob = Math.sin(nx * 5 + seed % 7) * .08 + Math.cos(ny * 4 + seed % 5) * .08 + (r() - .5) * .2;
+    if (nx * nx + ny * ny > .92 + wob) continue;
+    grid[col + ',' + row] = cells.length;
+    cells.push({ col, row, x: sq * (col + .5 * (row & 1)), y: 1.5 * row, t: -1, nb: [] });
+  }
+  const D0 = [[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]], D1 = [[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]];
+  const link = () => cells.forEach(c => { c.nb = [];
+    for (const [dc, dr] of (c.row & 1 ? D1 : D0)) { const k = grid[(c.col + dc) + ',' + (c.row + dr)]; if (k != null) c.nb.push(k); } });
+  link();
+  // mantém só o maior pedaço de terra contínuo
+  const comp = new Array(cells.length).fill(-1); let best = -1, bestN = 0;
+  for (let i = 0; i < cells.length; i++) if (comp[i] < 0) {
+    const q = [i]; comp[i] = i; let n = 0;
+    while (q.length) { const c = q.pop(); n++; for (const k of cells[c].nb) if (comp[k] < 0) { comp[k] = i; q.push(k); } }
+    if (n > bestN) { bestN = n; best = i; }
+  }
+  cells = cells.filter((c, i) => comp[i] === best); grid = {};
+  cells.forEach((c, i) => grid[c.col + ',' + c.row] = i); link();
+
+  const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  // crescimento de regiões equilibrado (garante áreas contínuas)
+  function grow(units, count, nbOf, sizeOf, posOf) {
+    const seeds = [Math.floor(r() * units.length)];
+    while (seeds.length < count) {
+      let bi = 0, bd = -1;
+      for (let k = 0; k < 40; k++) {
+        const i = Math.floor(r() * units.length);
+        const d = Math.min(...seeds.map(s => d2(posOf(i), posOf(s))));
+        if (d > bd && !seeds.includes(i)) { bd = d; bi = i; }
+      }
+      seeds.push(bi);
+    }
+    const lab = new Array(units.length).fill(-1), size = new Array(count).fill(0), fr = seeds.map(() => []);
+    seeds.forEach((s, g) => { lab[s] = g; size[g] = sizeOf(s); fr[g].push(...nbOf(s)); });
+    for (;;) {
+      let g = -1;
+      for (let k = 0; k < count; k++) if (fr[k].length && (g < 0 || size[k] < size[g] || (size[k] === size[g] && r() < .5))) g = k;
+      if (g < 0) break;
+      const i = fr[g].splice(Math.floor(r() * fr[g].length), 1)[0];
+      if (lab[i] >= 0) continue;
+      lab[i] = g; size[g] += sizeOf(i);
+      for (const k of nbOf(i)) if (lab[k] < 0) fr[g].push(k);
+    }
+    return lab;
+  }
+  const tl = grow(cells, NT, i => cells[i].nb, () => 1, i => cells[i]);
+  cells.forEach((c, i) => c.t = tl[i]);
+
+  const terr = Array.from({ length: NT }, (_, t) => ({ name: NAMES[t], cells: [], adj: new Set(), x: 0, y: 0 }));
+  cells.forEach((c, i) => { const T = terr[c.t]; T.cells.push(i); T.x += c.x; T.y += c.y;
+    for (const k of c.nb) if (cells[k].t !== c.t) T.adj.add(cells[k].t); });
+  terr.forEach(T => { T.x /= T.cells.length; T.y /= T.cells.length;
+    let bi = T.cells[0], bd = 1e9;
+    for (const i of T.cells) { const d = d2(cells[i], T); if (d < bd) { bd = d; bi = i; } }
+    T.lx = cells[bi].x; T.ly = cells[bi].y; T.adj = [...T.adj]; });
+
+  const cl = grow(terr, NC, t => terr[t].adj, t => terr[t].cells.length, t => terr[t]);
+  terr.forEach((T, t) => T.cont = cl[t]);
+  const conts = Array.from({ length: NC }, (_, k) => {
+    const ts = terr.map((T, t) => T.cont === k ? t : -1).filter(t => t >= 0);
+    return { name: CONT_NAMES[k], terr: ts, bonus: Math.max(2, Math.ceil(ts.length / 2)) };
+  });
+
+  // bordas
+  const segT = [], segC = [], segK = [];
+  const corner = (c, i) => { const a = Math.PI / 180 * (60 * i - 30); return [c.x + Math.cos(a), c.y + Math.sin(a)]; };
+  cells.forEach((c, i) => {
+    const edge = new Array(6).fill(-1);
+    for (const k of c.nb) {
+      const a = Math.atan2(cells[k].y - c.y, cells[k].x - c.x) * 180 / Math.PI;
+      edge[((Math.round(a / 60) % 6) + 6) % 6] = k;
+    }
+    for (let e = 0; e < 6; e++) {
+      const k = edge[e], seg = [...corner(c, e), ...corner(c, (e + 1) % 6)];
+      if (k < 0) segK.push(seg);
+      else if (k > i && cells[k].t !== c.t) (terr[cells[k].t].cont !== terr[c.t].cont ? segC : segT).push(seg);
+    }
+  });
+  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  cells.forEach(c => { minx = Math.min(minx, c.x - 1); maxx = Math.max(maxx, c.x + 1); miny = Math.min(miny, c.y - 1); maxy = Math.max(maxy, c.y + 1); });
+  return { cells, terr, conts, segT, segC, segK, minx, miny, maxx, maxy };
+}
+const adjacent = (M, a, b) => M.terr[a].adj.includes(b);
+
+/* ================= Desenho do mapa ================= */
+const HEX = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return [Math.cos(a), Math.sin(a)]; });
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function drawMap(ctx, W, H, M, S, sel, now, names, hover = -1) {
+  const pad = Math.min(W, H) * .03, bw = M.maxx - M.minx, bh = M.maxy - M.miny;
+  const s = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh);
+  const ox = (W - bw * s) / 2 - M.minx * s, oy = (H - bh * s) / 2 - M.miny * s;
+  M.fit = { s, ox, oy };
+  ctx.fillStyle = '#0c2233'; ctx.fillRect(0, 0, W, H);
+  const playing = S && S.phase !== 'lobby' && S.owner?.length;
+  const fill = t => {
+    if (!playing) return CONT_COLORS[M.terr[t].cont];
+    const o = S.owner[t];
+    return o == null ? '#555' : shade(S.players[o].color, .62 + .09 * M.terr[t].cont);
+  };
+  const pulse = .5 + .5 * Math.sin(now / 220);
+  for (const c of M.cells) {
+    const col = fill(c.t);
+    ctx.beginPath();
+    HEX.forEach(([hx, hy], i) => { const x = ox + (c.x + hx) * s, y = oy + (c.y + hy) * s; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
+    const hi = sel && (c.t === sel[0] ? '255,255,255' : c.t === sel[1] ? '255,60,60' : null);
+    if (hi) { ctx.fillStyle = `rgba(${hi},${.25 + .3 * pulse})`; ctx.fill(); }
+    else if (c.t === hover) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); }
+  }
+  const lines = (segs, w, col) => { ctx.beginPath(); for (const [a, b, c, d] of segs) { ctx.moveTo(ox + a * s, oy + b * s); ctx.lineTo(ox + c * s, oy + d * s); }
+    ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.stroke(); };
+  lines(M.segK, s * .16, '#7fc4ee88');
+  lines(M.segT, Math.max(1, s * .07), '#00000080');
+  lines(M.segC, s * .18, '#f2f2f2');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  M.terr.forEach((T, t) => {
+    const x = ox + T.lx * s, y = oy + T.ly * s;
+    if (names) { ctx.font = `600 ${Math.max(9, s * .42)}px system-ui`; ctx.fillStyle = '#ffffffd0'; ctx.fillText(T.name, x, y - s * .95); }
+    if (playing) {
+      const o = S.owner[t];
+      ctx.beginPath(); ctx.arc(x, y, s * .58, 0, 7); ctx.fillStyle = '#0b0f14e6'; ctx.fill();
+      ctx.lineWidth = Math.max(2, s * .12); ctx.strokeStyle = o == null ? '#888' : S.players[o].color; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.max(10, s * .62)}px system-ui`;
+      ctx.fillText(S.troops[t], x, y + s * .03);
+    }
+  });
+}
+function hitTerr(M, px, py) {
+  if (!M.fit) return -1;
+  const { s, ox, oy } = M.fit, x = (px - ox) / s, y = (py - oy) / s;
+  let bi = -1, bd = 1.1;
+  for (const c of M.cells) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; bi = c.t; } }
+  return bi;
+}
+function fitCanvas(cv) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [ctx, w, h];
+}
+const dieHTML = (v, cls) => `<div class="die ${cls}">${v}</div>`;
+function battleHTML(B, S) {
+  const n = Math.min(B.ar.length, B.dr.length);
+  const ad = B.ar.map((v, i) => dieHTML(v, 'a' + (i < n ? (v > B.dr[i] ? ' win' : '') : ' x'))).join('');
+  const dd = B.dr.map((v, i) => dieHTML(v, 'd' + (i < n ? (v >= B.ar[i] ? ' win' : '') : ' x'))).join('');
+  return { ad, dd, txt: `Atacante perde ${B.lossA} · Defensor perde ${B.lossD}${B.took ? ' · Território conquistado!' : ''}` };
+}
+
+/* ================= Rede ================= */
+let room, sendState, sendPriv, sendAct, onState, onPriv, onAct;
+/* aceita o formato em lista [enviar, receber] e, por segurança, um formato em objeto */
+function action(name) {
+  const r = room.makeAction(name);
+  if (r && typeof r[Symbol.iterator] === 'function') { const [s, g] = r; return [s, g]; }
+  const s = r?.send, g = r?.receive || r?.onReceive || r?.get;
+  if (typeof s !== 'function' || typeof g !== 'function')
+    throw new Error('formato inesperado do Trystero (' + Object.keys(r || {}).join(', ') + ')');
+  return [s.bind(r), g.bind(r)];
+}
+async function connect(code) {
+  const T = await import(TRYSTERO);
+  room = T.joinRoom({ appId: APP_ID }, 'mesa-' + code);
+  [sendState, onState] = action('state');
+  [sendPriv, onPriv] = action('priv');
+  [sendAct, onAct] = action('act');
+  return room;
+}
+
+/* ================= HOST (mapa) ================= */
+const TRADE = n => n < 5 ? [4, 6, 8, 10, 12][n] : 15 + 5 * (n - 5);
+function validSet(cards) {
+  if (cards.length !== 3) return false;
+  const s = cards.map(c => c.s);
+  if (s.includes(3)) return true;
+  return (s[0] === s[1] && s[1] === s[2]) || new Set(s).size === 3;
+}
+function shuffle(a, r = Math.random) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+async function startHost() {
+  $('home').classList.add('hide'); $('host').classList.remove('hide');
+  const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
+  const G = { code, seed: Math.floor(Math.random() * 1e9), phase: 'lobby', players: [], owner: [], troops: [], turn: 0,
+    toPlace: 0, conquered: false, pending: null, battle: null, occupy: null, movedIn: [], trades: 0, winner: null, sel: null, deck: [], msg: '' };
+  let M = genMap(G.seed), pendTimer = null, bid = 0, lastBattle = 0, battleUntil = 0;
+  const cur = { x: innerWidth / 2, y: innerHeight / 2 };
+
+  $('hCode').textContent = 'Mesa ' + code; $('lCode').textContent = code;
+  const url = location.origin + location.pathname + '?sala=' + code;
+  try { new QRCode($('qr'), { text: url, width: 180, height: 180 }); } catch (e) { $('qr').classList.add('hide'); }
+
+  try { await connect(code); }
+  catch (e) { $('lCount').textContent = 'Não consegui carregar o Trystero: ' + e.message; return; }
+
+  const pub = () => ({ ...G, deck: undefined,
+    players: G.players.map(p => ({ cid: p.cid, name: p.name, color: p.color, alive: p.alive, cards: p.cards.length, online: !!p.peer })) });
+  const broadcast = () => {
+    sendState(pub());
+    G.players.forEach(p => p.peer && sendPriv({ hand: p.cards }, p.peer));
+    renderHUD();
+  };
+  const owned = i => G.owner.reduce((n, o) => n + (o === i), 0);
+  const reinf = i => {
+    let n = Math.max(3, Math.floor(owned(i) / 2));
+    for (const C of M.conts) if (C.terr.every(t => G.owner[t] === i)) n += C.bonus;
+    return n;
+  };
+  function beginTurn() {
+    G.phase = 'reforco'; G.toPlace = reinf(G.turn); G.conquered = false; G.pending = null; G.occupy = null;
+    G.movedIn = new Array(NT).fill(0); G.sel = null;
+    cur.x = $('map').clientWidth / 2; cur.y = $('map').clientHeight / 2;
+    G.msg = `${G.players[G.turn].name} recebe ${G.toPlace} tropas`;
+  }
+  function nextTurn() {
+    const p = G.players[G.turn];
+    if (G.conquered && G.deck.length) p.cards.push(G.deck.pop());
+    let n = G.turn;
+    do { n = (n + 1) % G.players.length; } while (!G.players[n].alive);
+    G.turn = n; beginTurn();
+  }
+  function checkEnd() {
+    const alive = G.players.filter(p => p.alive);
+    const first = G.owner[0];
+    if (alive.length === 1 || G.owner.every(o => o === first)) {
+      G.phase = 'fim'; G.winner = alive.length === 1 ? G.players.indexOf(alive[0]) : first;
+    }
+  }
+  function startGame() {
+    if (G.phase !== 'lobby' || G.players.length < 2) return;
+    const n = G.players.length, order = shuffle([...Array(NT).keys()]);
+    order.forEach((t, i) => { G.owner[t] = i % n; G.troops[t] = 1; });
+    G.deck = shuffle([...M.terr.map((T, t) => ({ t, s: t % 3 })), { t: -1, s: 3 }, { t: -1, s: 3 }]);
+    G.turn = Math.floor(Math.random() * n);
+    beginTurn(); broadcast();
+  }
+  function resolve() {
+    const P = G.pending; if (!P) return;
+    clearTimeout(pendTimer); G.pending = null;
+    const roll = k => Array.from({ length: k }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => b - a);
+    const ar = roll(P.a), dr = roll(Math.min(3, G.troops[P.to]));
+    let lossA = 0, lossD = 0;
+    for (let i = 0; i < Math.min(ar.length, dr.length); i++) ar[i] > dr[i] ? lossD++ : lossA++;
+    G.troops[P.from] -= lossA; G.troops[P.to] -= lossD;
+    const def = G.owner[P.to], took = G.troops[P.to] <= 0;
+    G.battle = { id: ++bid, from: P.from, to: P.to, ar, dr, lossA, lossD, took, atk: G.turn, def };
+    if (took) {
+      G.owner[P.to] = G.turn; G.troops[P.to] = 0; G.conquered = true;
+      G.occupy = { from: P.from, to: P.to, min: Math.min(P.a, G.troops[P.from] - 1), max: G.troops[P.from] - 1 };
+      G.occupy.min = Math.max(1, G.occupy.min);
+      if (!G.owner.includes(def)) {
+        G.players[def].alive = false;
+        G.players[G.turn].cards.push(...G.players[def].cards); G.players[def].cards = [];
+        G.msg = `${G.players[def].name} foi eliminado!`;
+      }
+    }
+    checkEnd(); broadcast();
+  }
+  function tapAt(pi, peer) {
+    const t = hitTerr(M, cur.x, cur.y), say = m => peer && sendPriv({ toast: m }, peer);
+    if (t < 0) { G.sel = null; return; }
+    const mine = G.owner[t] === pi, s = G.sel || [null, null];
+    if (G.phase === 'reforco') {
+      if (!mine) return say('Escolha um território seu');
+      if (s[0] === t && G.toPlace > 0) { G.troops[t]++; G.toPlace--; }   // tocar de novo = +1
+      G.sel = [t, null];
+    } else if (G.phase === 'ataque') {
+      if (G.pending || G.occupy) return;
+      if (mine) { if (G.troops[t] < 2) say('Precisa de 2+ tropas para atacar'); G.sel = [t, null]; }
+      else if (s[0] != null && adjacent(M, s[0], t)) G.sel = [s[0], t];
+      else say(s[0] == null ? 'Primeiro escolha um território seu' : 'Não faz fronteira com ' + M.terr[s[0]].name);
+    } else if (G.phase === 'mover') {
+      if (!mine) return say('Só entre territórios seus');
+      G.sel = (s[0] == null || t === s[0] || !adjacent(M, s[0], t)) ? [t, null] : [s[0], t];
+    }
+  }
+  function act(d, peer) {
+    const pi = G.players.findIndex(p => p.peer === peer), me = G.players[pi];
+    if (d.type === 'hello') {
+      const ex = G.players.find(p => p.cid === d.cid);
+      if (ex) { ex.peer = peer; ex.name = String(d.name || ex.name).slice(0, 14); }
+      else if (G.phase === 'lobby' && G.players.length < 6)
+        G.players.push({ cid: d.cid, name: String(d.name || 'Jogador').slice(0, 14), color: COLORS[G.players.length], alive: true, cards: [], peer });
+      return broadcast();
+    }
+    if (!me) return;
+    if (d.type === 'start' && pi === 0) return startGame();
+    if (d.type === 'defend') { if (G.pending && G.owner[G.pending.to] === pi) resolve(); return; }
+    if (pi !== G.turn || G.phase === 'fim' || G.phase === 'lobby') return;
+    const t = d.t, a = d.from, b = d.to;
+    switch (d.type) {
+      case 'cur': {
+        const W = $('map').clientWidth, H = $('map').clientHeight;
+        const f = Math.min(3, .8 + Math.hypot(d.dx, d.dy) * 12);   // aceleração
+        cur.x = Math.max(0, Math.min(W, cur.x + d.dx * f * W));
+        cur.y = Math.max(0, Math.min(H, cur.y + d.dy * f * W));
+        return;
+      }
+      case 'tap': tapAt(pi, peer); break;
+      case 'clear': G.sel = null; break;
+      case 'place': {
+        const n = Math.min(d.n | 0, G.toPlace);
+        if (G.phase === 'reforco' && G.owner[t] === pi && n > 0) { G.troops[t] += n; G.toPlace -= n; }
+        break;
+      }
+      case 'trade': {
+        const idx = [...new Set(d.idx)].filter(i => me.cards[i]);
+        const cs = idx.map(i => me.cards[i]);
+        if (G.phase !== 'reforco' || !validSet(cs)) return;
+        const bonus = TRADE(G.trades++); G.toPlace += bonus;
+        cs.forEach(c => { if (c.t >= 0 && G.owner[c.t] === pi) G.troops[c.t] += 2; });
+        me.cards = me.cards.filter((c, i) => !idx.includes(i));
+        G.deck = shuffle([...G.deck, ...cs]);
+        G.msg = `${me.name} trocou cartas por ${bonus} tropas`;
+        break;
+      }
+      case 'toAttack': if (G.phase === 'reforco' && G.toPlace === 0) { G.phase = 'ataque'; G.sel = null; } break;
+      case 'attack': {
+        if (G.phase !== 'ataque' || G.pending || G.occupy) return;
+        if (G.owner[a] !== pi || G.owner[b] === pi || !adjacent(M, a, b) || G.troops[a] < 2) return;
+        const dice = Math.max(1, Math.min(3, d.dice | 0, G.troops[a] - 1));
+        G.pending = { from: a, to: b, a: dice, until: Date.now() + 12000 };
+        G.msg = `${me.name} ataca ${M.terr[b].name}!`;
+        clearTimeout(pendTimer); pendTimer = setTimeout(resolve, 12000);
+        break;
+      }
+      case 'occupy': {
+        const O = G.occupy; if (!O) return;
+        const n = Math.max(O.min, Math.min(O.max, d.n | 0));
+        G.troops[O.from] -= n; G.troops[O.to] = n; G.occupy = null;
+        break;
+      }
+      case 'toMove': if (G.phase === 'ataque' && !G.pending && !G.occupy) { G.phase = 'mover'; G.sel = null; } break;
+      case 'move': {
+        if (G.phase !== 'mover' || G.owner[a] !== pi || G.owner[b] !== pi || !adjacent(M, a, b)) return;
+        const n = Math.min(d.n | 0, G.troops[a] - 1 - G.movedIn[a]);
+        if (n > 0) { G.troops[a] -= n; G.troops[b] += n; G.movedIn[b] += n; }
+        break;
+      }
+      case 'endTurn':
+        if ((G.phase === 'ataque' || G.phase === 'mover') && !G.pending && !G.occupy) nextTurn();
+        break;
+    }
+    broadcast();
+  }
+  onAct(act);
+  room.onPeerJoin(peer => sendState(pub(), peer));
+  room.onPeerLeave(peer => { const p = G.players.find(p => p.peer === peer); if (p) { p.peer = null; broadcast(); } });
+
+  $('lNew').onclick = () => { G.seed = Math.floor(Math.random() * 1e9); M = genMap(G.seed); broadcast(); };
+  $('lStart').onclick = startGame;
+  $('hSkip').onclick = () => {
+    if (G.phase === 'lobby' || G.phase === 'fim') return;
+    if (G.pending) resolve();
+    if (G.occupy) { const O = G.occupy; G.troops[O.from] -= O.min; G.troops[O.to] = O.min; G.occupy = null; }
+    nextTurn(); broadcast();
+  };
+
+  function renderHUD() {
+    const lob = G.phase === 'lobby';
+    $('lobby').classList.toggle('hide', !lob);
+    $('hSkip').classList.toggle('hide', lob || G.phase === 'fim');
+    $('lStart').disabled = G.players.length < 2;
+    $('lCount').textContent = G.players.length ? `${G.players.length} jogador(es) conectados` : 'Aguardando jogadores…';
+    const cur = G.players[G.turn];
+    $('hTurn').textContent = lob ? PHASE.lobby
+      : G.phase === 'fim' ? PHASE.fim
+      : `Vez de ${cur.name} · ${PHASE[G.phase]}${G.phase === 'reforco' ? ` (${G.toPlace})` : ''}`;
+    $('hTurn').style.color = lob ? '' : cur?.color;
+    $('plist').innerHTML = G.players.map((p, i) => `<div class="p ${i === G.turn && !lob ? 'on' : ''} ${p.alive && p.peer ? '' : 'off'}" style="border-color:${p.color}">
+      ${esc(p.name)}<small>${lob ? (p.peer ? 'conectado' : 'desconectado') : `${owned(i)} territórios · ${p.cards.length} cartas${p.alive ? '' : ' · eliminado'}`}</small></div>`).join('');
+    if (G.battle && G.battle.id !== lastBattle) {
+      lastBattle = G.battle.id; battleUntil = performance.now() + 4000;
+      const B = G.battle, h = battleHTML(B);
+      $('battle').innerHTML = `<div class="t">${esc(M.terr[B.from].name)} ⟶ ${esc(M.terr[B.to].name)}</div>
+        <div class="dice">${h.ad}</div><div class="dice">${h.dd}</div><div class="r">${h.txt}</div>`;
+    }
+    if (G.phase === 'fim') { $('winner').classList.remove('hide'); $('winner').innerHTML = `${esc(G.players[G.winner].name)}<br>conquistou o mundo!`; }
+  }
+  function frame(now) {
+    const [ctx, w, h] = fitCanvas($('map'));
+    let sel = G.sel;
+    if (G.pending) sel = [G.pending.from, G.pending.to];
+    else if (G.occupy) sel = [G.occupy.from, G.occupy.to];
+    const play = G.phase !== 'lobby' && G.phase !== 'fim';
+    const hover = play ? hitTerr(M, cur.x, cur.y) : -1;
+    drawMap(ctx, w, h, M, pub(), sel, now, true, hover);
+    if (play) drawCursor(ctx, G.players[G.turn].color, hover >= 0 ? M.terr[hover].name : '', Math.max(18, Math.min(w, h) * .032));
+    $('battle').classList.toggle('hide', now > battleUntil);
+    requestAnimationFrame(frame);
+  }
+  function drawCursor(ctx, color, label, R) {
+    const { x, y } = cur;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R * .28, y + R * 1.1); ctx.lineTo(x + R * .5, y + R * .62);
+    ctx.lineTo(x + R * 1.05, y + R * .55); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = Math.max(2, R * .1); ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.stroke();
+    if (label) {
+      ctx.font = `700 ${Math.round(R * .62)}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width, lx = x + R * 1.15, ly = y + R * 1.15;
+      ctx.fillStyle = '#000c'; ctx.beginPath(); ctx.roundRect(lx - 8, ly - R * .5, tw + 16, R, R * .3); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(label, lx, ly);
+    }
+  }
+  try { await navigator.wakeLock?.request('screen'); } catch (e) {}
+  renderHUD(); requestAnimationFrame(frame);
+}
+
+/* ================= CONTROLE (jogador) ================= */
+async function startPlayer(code, name) {
+  $('home').classList.add('hide'); $('ctl').classList.remove('hide');
+  let cid = store.get('cid'); if (!cid) { cid = Math.random().toString(36).slice(2, 10); store.set('cid', cid); }
+  store.set('name', name);
+  $('cName').textContent = name;
+  let S = null, M = null, hand = [], me = -1, host = null, sel = [null, null], selKey = '', pick = [], qty = 1, lastBattle = 0, defBattle = 0;
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hide'), 2500); };
+  const send = d => sendAct(d, host || undefined);
+
+  try { await connect(code); }
+  catch (e) { $('cInfo').textContent = 'Erro ao carregar o Trystero'; return; }
+  const hello = () => sendAct({ type: 'hello', cid, name });
+  room.onPeerJoin(p => sendAct({ type: 'hello', cid, name }, p));
+  hello();
+  onPriv(d => {
+    if (d.toast) { toast(d.toast); navigator.vibrate?.(60); }
+    if (d.hand) { hand = d.hand; pick = pick.filter(i => hand[i]); render(); }
+  });
+  onState((d, peer) => {
+    host = peer;
+    if (!M || !S || d.seed !== S.seed) M = genMap(d.seed);
+    const wasTurn = S && S.turn === me && S.phase !== 'lobby';
+    S = d; me = S.players.findIndex(p => p.cid === cid);
+    sel = S.sel || [null, null];
+    const k = sel.join(','); if (k !== selKey) { selKey = k; qty = 1; }
+    if (me >= 0 && S.turn === me && !wasTurn && S.phase === 'reforco') { toast('Sua vez!'); navigator.vibrate?.(200); }
+    render();
+  });
+
+  const myTurn = () => S && me >= 0 && S.turn === me && S.phase !== 'lobby' && S.phase !== 'fim';
+  /* trackpad: envia o movimento relativo ~30x por segundo; toque curto = selecionar */
+  const pad = $('pad');
+  let last = null, moved = 0, t0 = 0, pid = null, ax = 0, ay = 0;
+  pad.addEventListener('pointerdown', e => {
+    if (!myTurn() || pid !== null) return;
+    pid = e.pointerId; pad.setPointerCapture(pid); last = [e.clientX, e.clientY]; moved = 0; t0 = performance.now();
+    pad.classList.add('act');
+  });
+  pad.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    const dx = e.clientX - last[0], dy = e.clientY - last[1];
+    ax += dx; ay += dy; moved += Math.abs(dx) + Math.abs(dy); last = [e.clientX, e.clientY];
+  });
+  const up = e => {
+    if (e.pointerId !== pid) return;
+    pid = null; pad.classList.remove('act');
+    if (moved < 12 && performance.now() - t0 < 350) { flush(); send({ type: 'tap' }); navigator.vibrate?.(15); }
+  };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  function flush() {
+    if (!ax && !ay) return;
+    const w = pad.clientWidth || 300;
+    send({ type: 'cur', dx: ax / w, dy: ay / w }); ax = ay = 0;
+  }
+  setInterval(flush, 33);
+
+  const P = $('cPanel');
+  P.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, v = +b.dataset.v;
+    if (a === 'place') send({ type: 'place', t: sel[0], n: v === 0 ? S.toPlace : v });
+    else if (a === 'qty') { qty = Math.max(1, qty + v); render(); }
+    else if (a === 'attack') send({ type: 'attack', from: sel[0], to: sel[1], dice: v });
+    else if (a === 'occupy') { send({ type: 'occupy', n: qty }); qty = 1; }
+    else if (a === 'move') { send({ type: 'move', from: sel[0], to: sel[1], n: qty }); qty = 1; }
+    else if (a === 'card') { const i = v; pick = pick.includes(i) ? pick.filter(x => x !== i) : [...pick, i].slice(-3); render(); }
+    else if (a === 'trade') { send({ type: 'trade', idx: pick }); pick = []; }
+    else if (a === 'start') send({ type: 'start' });
+    else if (a === 'hello') hello();
+    else send({ type: a });
+  });
+
+  function handHTML() {
+    if (!hand.length) return '<p>Sem cartas. Conquiste ao menos um território num turno para ganhar uma.</p>';
+    const can = myTurn() && S.phase === 'reforco' && validSet(pick.map(i => hand[i]));
+    return `<div class="hand">${hand.map((c, i) => `<div class="card ${pick.includes(i) ? 'sel' : ''}" data-a="card" data-v="${i}">
+      <span class="s">${SYM[c.s]}</span>${c.t >= 0 ? esc(M.terr[c.t].name) : 'Coringa'}</div>`).join('')}</div>
+      ${S.phase === 'reforco' && myTurn() ? `<button class="big" data-a="trade" ${can ? '' : 'disabled'}>Trocar 3 cartas (+${TRADE(S.trades)} tropas)</button>` : ''}
+      ${hand.length >= 5 ? '<p style="color:#ffd23f">Com 5 cartas, troque assim que puder.</p>' : ''}`;
+  }
+  function render() {
+    if (!S) { P.innerHTML = '<h2>Procurando a mesa…</h2><p>Confira o código. O mapa precisa estar aberto.</p><button class="big" data-a="hello">Tentar de novo</button>'; return; }
+    if (me < 0) { P.innerHTML = '<h2>Partida já começou</h2><p>Só quem entrou na sala de espera pode jogar.</p>'; return; }
+    const my = S.players[me], cur = S.players[S.turn], T = M.terr;
+    document.documentElement.style.setProperty('--me', my.color);
+    const ownedN = S.owner.filter(o => o === me).length;
+    $('cInfo').textContent = S.phase === 'lobby' ? `Mesa ${code}` : `${ownedN} territórios · ${hand.length} cartas`;
+    let h = '';
+    if (S.phase === 'lobby') {
+      h = `<h2>Sala de espera</h2><div class="lobbyP">${S.players.map(p => `<div style="border-color:${p.color}">${esc(p.name)}</div>`).join('')}</div>
+        ${me === 0 ? `<button class="big main" data-a="start" ${S.players.length < 2 ? 'disabled' : ''}>Começar partida</button>` : '<p>Aguardando o primeiro jogador começar.</p>'}`;
+    } else if (S.phase === 'fim') {
+      h = `<h2>${S.winner === me ? 'Você venceu!' : esc(S.players[S.winner].name) + ' venceu'}</h2>`;
+    } else if (!my.alive) {
+      h = '<h2>Você foi eliminado</h2><p>Acompanhe o resto da partida no mapa.</p>';
+    } else if (!myTurn()) {
+      h = `<h2 style="color:${cur.color}">Vez de ${esc(cur.name)}</h2><p>${PHASE[S.phase]}${S.msg ? ' · ' + esc(S.msg) : ''}</p><h2>Suas cartas</h2>${handHTML()}`;
+    } else if (S.phase === 'reforco') {
+      h = `<h2>Coloque ${S.toPlace} tropa${S.toPlace === 1 ? '' : 's'}</h2>`;
+      if (S.toPlace > 0) {
+        h += sel[0] == null ? '<p>Mova o cursor até um território seu e toque no trackpad. Tocar de novo no mesmo território põe +1.</p>'
+          : `<p>Em <b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]})</p>
+             <div class="row"><button data-a="place" data-v="1">+1</button><button data-a="place" data-v="3" ${S.toPlace < 3 ? 'disabled' : ''}>+3</button><button data-a="place" data-v="0">Todas</button></div>`;
+      } else h += '<button class="big main" data-a="toAttack">Ir para o ataque</button>';
+      h += `<h2 style="margin-top:12px">Cartas</h2>${handHTML()}`;
+    } else if (S.phase === 'ataque') {
+      if (S.occupy) {
+        const O = S.occupy; qty = Math.max(O.min, Math.min(O.max, qty));
+        h = `<h2>Conquistou ${esc(T[O.to].name)}!</h2><p>Quantas tropas mover para lá?</p>
+          <div class="step"><button data-a="qty" data-v="-1">−</button><b>${qty}</b><button data-a="qty" data-v="1">+</button><small>${O.min}–${O.max}</small></div>
+          <button class="big main" data-a="occupy">Ocupar</button>`;
+      } else if (S.pending) {
+        h = `<h2>Aguardando defesa…</h2><p>${esc(S.players[S.owner[S.pending.to]].name)} está rolando os dados.</p>`;
+      } else {
+        h = '<h2>Ataque</h2>';
+        if (sel[0] == null) h += '<p>Selecione um território seu com 2+ tropas.</p>';
+        else if (sel[1] == null) h += `<p>De <b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]}). Agora selecione um vizinho inimigo.</p>`;
+        else {
+          const max = Math.min(3, S.troops[sel[0]] - 1);
+          h += `<p><b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]}) ⟶ <b>${esc(T[sel[1]].name)}</b> (${S.troops[sel[1]]})</p>
+            <div class="row">${[1, 2, 3].map(n => `<button class="red" data-a="attack" data-v="${n}" ${n > max ? 'disabled' : ''}>${n} dado${n > 1 ? 's' : ''}</button>`).join('')}</div>`;
+        }
+        h += `<div class="row">${sel[0] != null ? '<button data-a="clear">Limpar</button>' : ''}<button data-a="toMove">Remanejar</button><button data-a="endTurn">Encerrar turno</button></div>`;
+      }
+    } else if (S.phase === 'mover') {
+      h = '<h2>Remanejar tropas</h2>';
+      if (sel[0] == null) h += '<p>Selecione o território de origem.</p>';
+      else if (sel[1] == null) h += `<p>De <b>${esc(T[sel[0]].name)}</b>. Selecione um vizinho seu.</p>`;
+      else {
+        const avail = S.troops[sel[0]] - 1 - (S.movedIn[sel[0]] || 0);
+        qty = Math.max(1, Math.min(Math.max(1, avail), qty));
+        h += avail < 1 ? `<p>${esc(T[sel[0]].name)} não tem tropas livres.</p>`
+          : `<p>${esc(T[sel[0]].name)} ⟶ ${esc(T[sel[1]].name)}</p>
+            <div class="step"><button data-a="qty" data-v="-1">−</button><b>${qty}</b><button data-a="qty" data-v="1">+</button><small>até ${avail}</small></div>
+            <button class="big" data-a="move">Mover</button>`;
+      }
+      h += `<div class="row">${sel[0] != null ? '<button data-a="clear">Limpar</button>' : ''}<button class="main" data-a="endTurn">Encerrar turno</button></div>`;
+    }
+    P.innerHTML = h;
+    const on = myTurn() && my.alive && !S.pending && !S.occupy;
+    pad.classList.toggle('off', !on);
+    pad.firstElementChild.innerHTML = on
+      ? '<b>Trackpad</b>Arraste para mover o cursor no mapa<br>Toque para selecionar'
+      : S.phase === 'lobby' ? '<b>Trackpad</b>Fica ativo na sua vez' : `<b>Aguarde</b>${myTurn() ? 'Use os botões abaixo' : 'Vez de ' + esc(cur.name)}`;
+
+    // defesa
+    const D = $('defend');
+    if (S.pending && S.owner[S.pending.to] === me) {
+      const left = Math.max(0, Math.ceil((S.pending.until - Date.now()) / 1000));
+      if (D.classList.contains('hide')) navigator.vibrate?.([100, 60, 100]);
+      D.classList.remove('hide');
+      D.innerHTML = `<div class="box"><h2>Você está sendo atacado!</h2>
+        <p>${esc(cur.name)} ataca <b>${esc(T[S.pending.to].name)}</b> (${S.troops[S.pending.to]}) com ${S.pending.a} dado${S.pending.a > 1 ? 's' : ''}.</p>
+        <button class="main" id="bDef">Rolar ${Math.min(3, S.troops[S.pending.to])} dado(s) de defesa</button>
+        <p style="margin-top:10px;color:#9db3c4;font-size:14px">Rola sozinho em até ${left}s</p></div>`;
+      $('bDef').onclick = () => { send({ type: 'defend' }); D.classList.add('hide'); };
+    } else D.classList.add('hide');
+
+    // resultado da batalha (para atacante e defensor)
+    const B = S.battle;
+    if (B && B.id !== lastBattle && (B.atk === me || B.def === me)) {
+      lastBattle = B.id;
+      const x = battleHTML(B), R = $('res');
+      R.innerHTML = `<div class="dice">${x.ad}</div><div class="dice">${x.dd}</div><div style="font-size:14px">${x.txt}</div>`;
+      R.classList.remove('hide'); clearTimeout(defBattle); defBattle = setTimeout(() => R.classList.add('hide'), 3500);
+    }
+  }
+  setInterval(() => { if (S?.pending && S.owner[S.pending.to] === me) render(); }, 1000);
+  try { await navigator.wakeLock?.request('screen'); } catch (e) {}
+  render();
+}
+
+/* ================= Tela cheia ================= */
+{
+  const de = document.documentElement;
+  const isFS = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const can = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  const label = () => document.querySelectorAll('.fsBtn').forEach(b => b.textContent = isFS() ? 'Sair da tela cheia' : 'Tela cheia');
+  document.querySelectorAll('.fsBtn').forEach(b => {
+    if (!can) return b.classList.add('hide');
+    b.onclick = async () => {
+      try {
+        if (isFS()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else {
+          await (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' });
+          if ($('host') && !$('host').classList.contains('hide')) try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+        }
+      } catch (e) {}
+    };
+  });
+  document.addEventListener('fullscreenchange', label);
+  document.addEventListener('webkitfullscreenchange', label);
+}
+
+/* ================= Início ================= */
+const qs = new URLSearchParams(location.search);
+if (qs.get('sala')) $('iCode').value = qs.get('sala').toUpperCase();
+$('iName').value = store.get('name') || '';
+$('bHost').onclick = () => startHost();
+$('bJoin').onclick = () => {
+  const code = $('iCode').value.trim().toUpperCase(), name = $('iName').value.trim();
+  if (code.length !== 4) return $('err').textContent = 'O código tem 4 letras.';
+  if (!name) return $('err').textContent = 'Digite seu nome.';
+  startPlayer(code, name);
+};
+if (qs.get('sala')) $('iName').focus();
+</script>
+</body>
+</html>
