@@ -348,6 +348,7 @@ function noise(dur, f0, f1, vol, type = 'lowpass') {
 }
 const sBoom = (big) => noise(big ? 1.6 : 0.9, big ? 900 : 1400, 40, big ? 1 : .7);
 const sLaunch = () => noise(.7, 400, 3000, .25, 'bandpass');
+const sGun = (dur) => { if (!SND.on || !SND.ctx) return; let n = 0; const h = setInterval(() => { noise(.05, 2600, 700, .18, 'bandpass'); if (++n * 75 > dur * 1000) clearInterval(h); }, 75); };
 
 /* ======================================================================
    HOST (mapa projetado)
@@ -530,8 +531,8 @@ async function startHost() {
     const key = playing() ? G.players.map(p => p.name + p.alive).join('|') : 'L';
     if (key === fleetKey) return; fleetKey = key;
     for (let i = fx.length - 1; i >= 0; i--) if (['plane', 'sub', 'ship'].includes(fx[i].kind)) fx.splice(i, 1);
-    if (!playing()) { for (let i = 0; i < 3; i++) { addVessel(i % 2 ? 'ship' : 'sub', i, null); addPlane(null); } return; }
-    G.players.forEach((p, i) => { if (!p.alive) return; addPlane(i); addVessel(i % 2 ? 'sub' : 'ship', i, i); });
+    if (!playing()) { for (let i = 0; i < 4; i++) { addVessel('sub', i * 2, null); addPlane(null); } addVessel('ship', 1, null); addVessel('ship', 5, null); return; }
+    G.players.forEach((p, i) => { if (!p.alive) return; addPlane(i); addVessel('sub', i * 2, i); addVessel('ship', i * 2 + 1, i); });
   }
   function tag(x, y, text, color) {
     const s = fit.s; ctx.font = `700 ${Math.max(9, s * 1.15)}px 'Chakra Petch',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -541,25 +542,83 @@ async function startHost() {
   }
   const ownerName = o => o == null ? '' : (G.players[o]?.name || '').toUpperCase();
   function missile(from, to, delay, onHit) { fx.push({ kind: 'missile', p0: center(from), p1: center(to), t: -delay, spd: 1 / 1.1, onHit, launched: false }); }
-  function explode(t, big) {
-    const [x, y] = center(t); const n = big ? 34 : 18;
+  function explodeAt(x, y, big, quiet, noSmoke) {
+    const P = (o) => parts.push(Object.assign({ x, y, life: 0 }, o)), rnd = Math.random;
     fx.push({ kind: 'flash', x, y, t: 0, big });
-    for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = (big ? 2.6 : 1.7) * (0.3 + Math.random());
-      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .4, life: 0, max: .6 + Math.random() * .7, r: (big ? .9 : .6) * (0.5 + Math.random()), fire: true }); }
-    for (let i = 0; i < 10; i++) { const a = Math.random() * 7, v = Math.random() * .7;
-      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, life: 0, max: 1.6 + Math.random(), r: 1 + Math.random() * .8, smoke: true }); }
-    shake = Math.max(shake, big ? 10 : 5); sBoom(big);
+    fx.push({ kind: 'ring', x, y, t: 0, R: big ? 14 : 8 });
+    fx.unshift({ kind: 'scorch', x, y, t: 0, R: big ? 3.2 : 2 });
+    const nf = big ? 70 : 38;
+    for (let i = 0; i < nf; i++) { const a = rnd() * 7, v = (big ? 3.4 : 2.2) * (.25 + rnd());
+      P({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, max: .5 + rnd() * .8, r: (big ? 1.3 : .85) * (.5 + rnd()), kind: 'fire' }); }
+    for (let i = 0; i < (big ? 30 : 16); i++) { const a = rnd() * 7, v = 5 + rnd() * 6;
+      P({ vx: Math.cos(a) * v, vy: Math.sin(a) * v, max: .35 + rnd() * .35, r: .18, kind: 'spark' }); }
+    for (let i = 0; i < (big ? 14 : 7); i++) { const a = -Math.PI * rnd(), v = 2 + rnd() * 3;
+      P({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, max: 1 + rnd() * .6, r: .28 + rnd() * .2, kind: 'debris', g: 1 }); }
+    for (let i = 0; i < (noSmoke ? 0 : big ? 22 : 12); i++) { const a = rnd() * 7, v = rnd() * .8;
+      P({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - .4, max: 2.2 + rnd() * 1.6, r: (big ? 1.5 : 1) * (.7 + rnd() * .8), kind: 'smoke' }); }
+    shake = Math.max(shake, big ? 16 : 8); if (!quiet) sBoom(big);
+  }
+  function explode(t, big) {
+    const [x, y] = center(t); explodeAt(x, y, big);
+    if (big) for (let k = 0; k < 3; k++) setTimeout(() => explodeAt(x + (Math.random() - .5) * 5, y + (Math.random() - .5) * 4, false, k > 0), 220 + k * 230);
   }
   function conquerFX(t, color) { fx.push({ kind: 'conq', t: 0, terr: t, color }); }
   function flyover(from, to, color) { fx.push({ kind: 'jet', p0: center(from), p1: center(to), t: 0, spd: 1 / 1.4, color, trail: [] }); }
-  function drawPlane(x, y, ang, sz, col) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sz, sz);
-    ctx.fillStyle = '#0006'; ctx.translate(.35, .5); planePath(); ctx.fill(); ctx.translate(-.35, -.5);
-    ctx.fillStyle = col; planePath(); ctx.fill(); ctx.lineWidth = .12; ctx.strokeStyle = '#ffffffcc'; ctx.stroke(); ctx.restore();
+  const INK = '#13202c';
+  function lit(hex, f) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))); return `rgb(${c.join(',')})`; }
+  function sym(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], -pts[i][1]); ctx.closePath(); }
+  function planeShape(col, shadow) {
+    const f = shadow ? '#00000040' : null;
+    // asas
+    sym([[.55, .2], [-.15, 1.55], [-.55, 1.62], [-.45, 1.3], [-.25, .25]]); ctx.fillStyle = f || lit(col, -.18); ctx.fill(); if (!f) ctx.stroke();
+    // estabilizadores
+    sym([[-1.05, .15], [-1.5, .72], [-1.75, .72], [-1.6, .15]]); ctx.fillStyle = f || lit(col, -.18); ctx.fill(); if (!f) ctx.stroke();
+    // fuselagem
+    ctx.beginPath(); ctx.moveTo(1.75, 0); ctx.bezierCurveTo(1.6, .38, .6, .36, -1, .24); ctx.lineTo(-1.75, .14); ctx.lineTo(-1.75, -.14); ctx.lineTo(-1, -.24); ctx.bezierCurveTo(.6, -.36, 1.6, -.38, 1.75, 0); ctx.closePath();
+    ctx.fillStyle = f || col; ctx.fill(); if (f) return; ctx.stroke();
+    // faixa clara e cabine
+    ctx.fillStyle = lit(col, .45); ctx.beginPath(); ctx.ellipse(-.2, -.08, .9, .08, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8fe3ff'; ctx.beginPath(); ctx.ellipse(.95, 0, .42, .2, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(1.05, -.07, .16, .06, 0, 0, 7); ctx.fill();
+    // pontas das asas
+    ctx.fillStyle = '#fff'; [[-.47, 1.42], [-.47, -1.42]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, .09, 0, 7); ctx.fill(); });
   }
-  function planePath() { ctx.beginPath(); ctx.moveTo(1.6, 0); ctx.lineTo(.6, .18); ctx.lineTo(-.1, 1.25); ctx.lineTo(-.45, 1.2); ctx.lineTo(-.05, .2);
-    ctx.lineTo(-1.1, .18); ctx.lineTo(-1.45, .62); ctx.lineTo(-1.65, .58); ctx.lineTo(-1.45, 0); ctx.lineTo(-1.65, -.58); ctx.lineTo(-1.45, -.62);
-    ctx.lineTo(-1.1, -.18); ctx.lineTo(-.05, -.2); ctx.lineTo(-.45, -1.2); ctx.lineTo(-.1, -1.25); ctx.lineTo(.6, -.18); ctx.closePath(); }
+  function drawPlane(x, y, ang, sz, col) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sz, sz); ctx.lineJoin = 'round'; ctx.lineWidth = .11; ctx.strokeStyle = INK;
+    ctx.save(); ctx.translate(.45, .7); planeShape(col, true); ctx.restore();
+    planeShape(col, false); ctx.restore();
+  }
+  // submarino cartoon (vista lateral)
+  function drawSub(x, y, z, col, flip, t, alpha) {
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 2) * z * .06); ctx.scale(flip ? -z : z, z); ctx.globalAlpha = alpha;
+    ctx.lineJoin = 'round'; ctx.lineWidth = .1; ctx.strokeStyle = INK;
+    ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.ellipse(0, .42, 2, .16, 0, 0, 7); ctx.fill();                       // espuma
+    ctx.fillStyle = lit(col, -.25); ctx.beginPath(); ctx.moveTo(-1.55, 0); ctx.lineTo(-1.95, -.42); ctx.lineTo(-1.95, .42); ctx.closePath(); ctx.fill(); ctx.stroke(); // leme
+    ctx.save(); ctx.translate(-2.02, 0); ctx.scale(1, Math.abs(Math.sin(t * 14)) * .9 + .1);                            // hélice
+    ctx.fillStyle = '#c9d3dc'; ctx.beginPath(); ctx.ellipse(0, 0, .09, .34, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-1.6, -.05); ctx.bezierCurveTo(-1.6, -.46, 1.2, -.5, 1.6, -.2); ctx.quadraticCurveTo(1.9, 0, 1.6, .2);
+    ctx.bezierCurveTo(1.2, .5, -1.6, .46, -1.6, .05); ctx.closePath(); ctx.fill(); ctx.stroke();                             // casco
+    ctx.fillStyle = lit(col, .4); ctx.beginPath(); ctx.ellipse(.1, -.24, 1.1, .07, 0, 0, 7); ctx.fill();                    // brilho
+    ctx.fillStyle = lit(col, -.12); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-.35, -.92, .8, .6, .2) : ctx.rect(-.35, -.92, .8, .6); ctx.fill(); ctx.stroke(); // torre
+    ctx.beginPath(); ctx.moveTo(.25, -.92); ctx.lineTo(.25, -1.3); ctx.lineTo(.5, -1.3); ctx.stroke();                       // periscópio
+    [-.9, -.35, .2, .75].forEach(px => { ctx.fillStyle = '#9fe6ff'; ctx.beginPath(); ctx.arc(px, .02, .12, 0, 7); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+  }
+  // navio cartoon (vista lateral)
+  function drawShip(x, y, z, col, flip, t) {
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 1.6) * z * .05); ctx.rotate(Math.sin(t * 1.3) * .04); ctx.scale(flip ? -z : z, z);
+    ctx.lineJoin = 'round'; ctx.lineWidth = .1; ctx.strokeStyle = INK;
+    ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.ellipse(0, .5, 2.3, .16, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#d94a3a'; ctx.beginPath(); ctx.moveTo(-1.9, .1); ctx.lineTo(2.1, .1); ctx.lineTo(1.6, .5); ctx.lineTo(-1.6, .5); ctx.closePath(); ctx.fill(); ctx.stroke(); // casco inferior
+    ctx.fillStyle = '#6a7886'; ctx.beginPath(); ctx.moveTo(-2, -.25); ctx.lineTo(2.3, -.25); ctx.lineTo(2.1, .12); ctx.lineTo(-1.9, .12); ctx.closePath(); ctx.fill(); ctx.stroke(); // casco
+    ctx.fillStyle = '#eef2f5'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-1, -.85, 1.5, .62, .12) : ctx.rect(-1, -.85, 1.5, .62); ctx.fill(); ctx.stroke(); // cabine
+    [-.7, -.35, 0, .3].forEach(px => { ctx.fillStyle = '#5bc8f5'; ctx.fillRect(px, -.7, .2, .18); });
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-.5, -.85); ctx.lineTo(-.4, -1.5); ctx.lineTo(.05, -1.5); ctx.lineTo(.15, -.85); ctx.closePath(); ctx.fill(); ctx.stroke(); // chaminé
+    ctx.fillStyle = INK; ctx.fillRect(-.42, -1.5, .44, .1);
+    ctx.fillStyle = '#8b98a5'; ctx.beginPath(); ctx.arc(1.3, -.28, .25, Math.PI, 0); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(1.4, -.38); ctx.lineTo(1.95, -.55); ctx.stroke(); // canhão
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-1.6, -.25); ctx.lineTo(-1.6, -1.1); ctx.lineTo(-1.15, -.95); ctx.lineTo(-1.6, -.8); ctx.fill(); ctx.stroke(); // bandeira
+    ctx.restore();
+  }
   function bez(p0, p1, t, h) {
     const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2 - h, u = 1 - t;
     return [u * u * p0[0] + 2 * u * t * mx + t * t * p1[0], u * u * p0[1] + 2 * u * t * my + t * t * p1[1]];
@@ -571,27 +630,31 @@ async function startHost() {
       const f = fx[i];
       if (f.kind === 'sub' || f.kind === 'ship') {
         if (f.owner != null && !G.players[f.owner]?.alive) continue;
-        const a = f.lane[f.k], nb = f.lane[f.k + f.dir];
-        if (!nb) { f.dir *= -1; continue; }
-        f.t += dt * f.spd * 12 / Math.max(1, Math.hypot(nb[0] - a[0], nb[1] - a[1]));
-        if (f.t >= 1) { f.t = 0; f.k += f.dir; if (!f.lane[f.k + f.dir]) f.dir *= -1; continue; }
-        const x = a[0] + (nb[0] - a[0]) * f.t, y = a[1] + (nb[1] - a[1]) * f.t, ang = Math.atan2(nb[1] - a[1], nb[0] - a[0]);
-        const col = f.owner != null ? G.players[f.owner].color : '#9fb6c8';
-        f.dive += dt; const up = f.kind === 'ship' ? 1 : .5 + .5 * Math.max(0, Math.sin(f.dive * .5));
-        const [sx, sy] = toS(x, y), z = s * 2;
-        ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
-        ctx.strokeStyle = `rgba(255,255,255,${.45 * up})`; ctx.lineWidth = Math.max(1, s * .16);
-        ctx.beginPath(); ctx.moveTo(-z * 1.3, 0); ctx.lineTo(-z * 3.8, z * 1.0); ctx.moveTo(-z * 1.3, 0); ctx.lineTo(-z * 3.8, -z * 1.0); ctx.stroke();
-        ctx.globalAlpha = f.kind === 'ship' ? 1 : .4 + up * .6;
+        let a = f.lane[f.k], nb = f.lane[f.k + f.dir];
+        if (!nb) { f.dir *= -1; nb = f.lane[f.k + f.dir]; if (!nb) continue; }
+        const v = f.kind === 'sub' ? 2.6 : 2.1;   // unidades do mapa por segundo
+        f.t += dt * v / Math.max(1, Math.hypot(nb[0] - a[0], nb[1] - a[1]));
+        if (f.t >= 1) { f.t = 0; f.k += f.dir; if (!f.lane[f.k + f.dir]) f.dir *= -1; a = f.lane[f.k]; nb = f.lane[f.k + f.dir] || a; }
+        const x = a[0] + (nb[0] - a[0]) * f.t, y = a[1] + (nb[1] - a[1]) * f.t, flip = nb[0] < a[0];
+        const col = f.owner != null ? G.players[f.owner].color : '#ffd23f';
+        f.dive += dt; const up = f.kind === 'ship' ? 1 : .55 + .45 * Math.max(0, Math.sin(f.dive * .45));
+        const [sx, sy] = toS(x, y), z = s * 1.25;
+        // rastro na água
+        ctx.strokeStyle = `rgba(255,255,255,${.35 * up})`; ctx.lineWidth = Math.max(1, s * .14); ctx.lineCap = 'round';
+        const bx = sx + (flip ? 1 : -1) * z * 2.1, by = sy + z * .35;
+        for (let k = 0; k < 3; k++) { const o = (f.dive * 1.2 + k / 3) % 1; ctx.globalAlpha = (1 - o) * up;
+          ctx.beginPath(); ctx.moveTo(bx + (flip ? 1 : -1) * o * z * 2.2, by - o * z * .3); ctx.lineTo(bx + (flip ? 1 : -1) * (o * z * 2.2 + z * .5), by - o * z * .3); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        // bolhas, espuma e ondas (em unidades do mapa)
+        const back = flip ? 1 : -1, zm = 1.25;
         if (f.kind === 'sub') {
-          ctx.fillStyle = '#1b2731'; ctx.beginPath(); ctx.ellipse(0, 0, z * 1.5, z * .38, 0, 0, 7); ctx.fill();
-          ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-z * .15, -z * .22, z * .6, z * .44, z * .14) : ctx.rect(-z * .15, -z * .22, z * .6, z * .44); ctx.fill();
-        } else {
-          ctx.fillStyle = '#5d6b78'; ctx.beginPath(); ctx.moveTo(z * 1.8, 0); ctx.lineTo(z * 1.1, z * .42); ctx.lineTo(-z * 1.5, z * .38); ctx.lineTo(-z * 1.6, 0); ctx.lineTo(-z * 1.5, -z * .38); ctx.lineTo(z * 1.1, -z * .42); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#8a98a5'; ctx.fillRect(-z * .6, -z * .24, z * 1.1, z * .48);
-          ctx.fillStyle = col; ctx.fillRect(-z * .2, -z * .16, z * .45, z * .32);
+          if (Math.random() < dt * 9) parts.push({ x: x + back * 2.1 * zm, y: y + (Math.random() - .5) * .4, vx: back * .2, vy: -.1, life: 0, max: 1.3, r: .12 + Math.random() * .16, kind: 'bubble' });
+          const surf = Math.sin(f.dive * .45); if (f.lastS != null && Math.sign(surf) !== Math.sign(f.lastS)) for (let k = 0; k < 3; k++) parts.push({ x, y: y + .4, vx: 0, vy: 0, life: -k * .15, max: 1.2, r: 1.2, kind: 'ripple' }); f.lastS = surf;
         }
-        ctx.restore();
+        if (Math.random() < dt * 6) parts.push({ x: x - back * 1.9 * zm, y: y + .45 * zm, vx: back * .5 + (Math.random() - .5) * .6, vy: -.6 - Math.random() * .4, life: 0, max: .5, r: .14, kind: 'splash', g: 1 });
+        if (Math.random() < dt * 1.5) parts.push({ x: x + back * 2.4 * zm, y: y + .45 * zm, vx: 0, vy: 0, life: 0, max: 1.6, r: .7, kind: 'ripple' });
+        if (f.kind === 'ship' && Math.random() < dt * 4) parts.push({ x: x - back * .2 * zm, y: y - 1.55 * zm, vx: back * .25, vy: -.3, life: 0, max: 1.8, r: .35, kind: 'smoke' });
+        if (f.kind === 'sub') drawSub(sx, sy, z, col, flip, f.dive, up); else drawShip(sx, sy, z, col, flip, f.dive);
       } else if (f.kind === 'plane' || f.kind === 'jet') {
         if (f.owner != null && f.kind === 'plane' && !G.players[f.owner]?.alive) continue;
         f.t += dt * f.spd;
@@ -600,12 +663,14 @@ async function startHost() {
         const [x, y] = bez(f.p0, f.p1, f.t, hh), [sx, sy] = toS(x, y);
         const [nx, ny] = bez(f.p0, f.p1, Math.min(1, f.t + .01), hh), ang = Math.atan2(ny - y, nx - x);
         f.trail.push([sx, sy]); if (f.trail.length > 46) f.trail.shift();
+        if (Math.random() < dt * 14) { const ca = Math.cos(ang), sa = Math.sin(ang), wing = 1.4 * (f.kind === 'jet' ? 1.25 : 1.1);
+          for (const sd of [-1, 1]) parts.push({ x: x - ca * .5 - sa * sd * wing * .9, y: y - sa * .5 + ca * sd * wing * .9, vx: 0, vy: 0, life: 0, max: 1.1, r: .22, kind: 'puff' }); }
         ctx.lineCap = 'round';
         for (let k = 1; k < f.trail.length; k++) { if (Math.hypot(f.trail[k][0] - f.trail[k - 1][0], f.trail[k][1] - f.trail[k - 1][1]) > s * 6) continue;
           ctx.strokeStyle = `rgba(255,255,255,${k / f.trail.length * .5})`; ctx.lineWidth = Math.max(1, s * .2);
           ctx.beginPath(); ctx.moveTo(...f.trail[k - 1]); ctx.lineTo(...f.trail[k]); ctx.stroke(); }
-        const col = f.kind === 'jet' ? f.color : f.owner != null ? G.players[f.owner].color : '#e8eef3';
-        drawPlane(sx, sy, ang, Math.max(6, s * (f.kind === 'jet' ? 1.2 : 1.05)), col);
+        const col = f.kind === 'jet' ? f.color : f.owner != null ? G.players[f.owner].color : '#e9eef2';
+        drawPlane(sx, sy, ang, Math.max(6, s * (f.kind === 'jet' ? 1.25 : 1.1)), col);
       } else if (f.kind === 'missile') {
         f.t += dt * f.spd; if (f.t < 0) continue;
         if (!f.launched) { f.launched = true; sLaunch(); }
@@ -619,12 +684,83 @@ async function startHost() {
         ctx.fillStyle = '#eef2f5'; ctx.beginPath(); ctx.ellipse(0, 0, s * .6, s * .16, 0, 0, 7); ctx.fill();
         ctx.fillStyle = '#ff4f4f'; ctx.beginPath(); ctx.arc(s * .5, 0, s * .12, 0, 7); ctx.fill();
         ctx.restore();
+      } else if (f.kind === 'mg') {
+        f.t += dt; if (f.t > f.dur + .5) { fx.splice(i, 1); continue; }
+        const [ax, ay] = f.a, [bx, by] = f.b, d = Math.hypot(bx - ax, by - ay) || 1;
+        if (f.t < f.dur) { f.acc += dt * 30; while (f.acc >= 1) { f.acc--; const fromA = Math.random() < .55;
+          f.bullets.push({ fromA, u: 0, sp: (Math.random() - .5) * 1.2, spd: 22 / d * (0.85 + Math.random() * .3) }); } }
+        ctx.lineCap = 'round';
+        for (let j = f.bullets.length - 1; j >= 0; j--) {
+          const bu = f.bullets[j]; bu.u += dt * bu.spd;
+          const [x0, y0, x1, y1] = bu.fromA ? [ax, ay, bx, by] : [bx, by, ax, ay];
+          const nx = -(y1 - y0) / d, ny = (x1 - x0) / d, off = bu.sp * Math.sin(bu.u * Math.PI);
+          if (bu.u >= 1) { f.bullets.splice(j, 1); for (let k = 0; k < 3; k++) parts.push({ x: x1 + nx * bu.sp, y: y1 + ny * bu.sp, vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3, life: 0, max: .25, r: .1, kind: 'spark' }); continue; }
+          const px = x0 + (x1 - x0) * bu.u + nx * off, py = y0 + (y1 - y0) * bu.u + ny * off;
+          const qx = px - (x1 - x0) / d * 1.4, qy = py - (y1 - y0) / d * 1.4;
+          const [s1x, s1y] = toS(px, py), [s2x, s2y] = toS(qx, qy);
+          ctx.strokeStyle = bu.fromA ? '#fff3b0' : '#ffd0a0'; ctx.lineWidth = Math.max(1.2, s * .22);
+          ctx.beginPath(); ctx.moveTo(s1x, s1y); ctx.lineTo(s2x, s2y); ctx.stroke();
+        }
+        if (f.t < f.dur) for (const [p, c] of [[f.a, f.ca], [f.b, f.cb]]) if (Math.random() < .6) {   // clarão do cano
+          const [mx, my] = toS(...p); ctx.globalCompositeOperation = 'lighter';
+          const g3 = ctx.createRadialGradient(mx, my, 0, mx, my, s * 2.4); g3.addColorStop(0, 'rgba(255,240,180,.9)'); g3.addColorStop(1, 'rgba(255,160,40,0)');
+          ctx.fillStyle = g3; ctx.beginPath(); ctx.arc(mx, my, s * 2.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+        }
+      } else if (f.kind === 'nuke') {
+        f.t += dt; const T0 = .9, TOT = 6.5; if (f.t > TOT) { fx.splice(i, 1); continue; }
+        if (f.t < T0) {   // bomba caindo
+          const k = f.t / T0, by = f.y - 16 * (1 - k * k), [bx, byy] = toS(f.x, by), z = s * .9;
+          ctx.save(); ctx.translate(bx, byy); ctx.rotate(Math.sin(f.t * 20) * .05); ctx.scale(z, z); ctx.lineWidth = .12; ctx.strokeStyle = INK;
+          ctx.fillStyle = '#3b4652'; ctx.beginPath(); ctx.moveTo(-.9, -1.6); ctx.lineTo(.9, -1.6); ctx.lineTo(.5, -.9); ctx.lineTo(-.5, -.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4c5966'; ctx.beginPath(); ctx.ellipse(0, 0, .75, 1.25, 0, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffd23f'; ctx.fillRect(-.74, -.2, 1.48, .35); ctx.fillStyle = INK; ctx.font = 'bold .5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☢', 0, .5);
+          ctx.restore();
+          const [gx, gy] = toS(f.x, f.y); ctx.fillStyle = `rgba(0,0,0,${.25 * k})`; ctx.beginPath(); ctx.ellipse(gx, gy, s * 2 * k, s * .7 * k, 0, 0, 7); ctx.fill();
+          continue;
+        }
+        if (!f.boom) { f.boom = true; sBoom(true); setTimeout(() => sBoom(true), 120); shake = 28;
+          fx.push({ kind: 'white', t: 0 }); fx.push({ kind: 'ring', x: f.x, y: f.y, t: 0, R: 26 }); fx.push({ kind: 'ring', x: f.x, y: f.y, t: -.15, R: 18 });
+          fx.unshift({ kind: 'scorch', x: f.x, y: f.y, t: 0, R: 6 }); explodeAt(f.x, f.y, true, true, true); }
+        const k = Math.min(1, (f.t - T0) / 2.2), e = 1 - (1 - k) ** 3, fade = Math.min(1, (TOT - f.t) / 1.4), heat = Math.max(0, 1 - (f.t - T0) / 2.8);
+        const [gx, gy] = toS(f.x, f.y), u = s, H = 17 * e, capR = 3 + 4 * e;
+        ctx.save(); ctx.globalAlpha = fade;
+        // nuvem de poeira na base
+        ctx.fillStyle = `rgba(120,105,90,.7)`; ctx.beginPath(); ctx.ellipse(gx, gy, u * (2 + 4 * e), u * (0.8 + 1.1 * e), 0, 0, 7); ctx.fill();
+        // tronco
+        const top = gy - u * H, wB = u * (2.2 + 1 * e), wT = u * (1.2 + .5 * e);
+        const gs = ctx.createLinearGradient(0, gy, 0, top); gs.addColorStop(0, `rgb(${110 + 120 * heat},${80 + 60 * heat},60)`); gs.addColorStop(1, `rgb(${150 + 100 * heat},${110 + 60 * heat},${80})`);
+        ctx.fillStyle = gs; ctx.beginPath(); ctx.moveTo(gx - wB, gy); ctx.quadraticCurveTo(gx - wT * .6, gy - u * H * .5, gx - wT, top); ctx.lineTo(gx + wT, top); ctx.quadraticCurveTo(gx + wT * .6, gy - u * H * .5, gx + wB, gy); ctx.closePath(); ctx.fill();
+        // colar
+        ctx.fillStyle = `rgba(${170 + 60 * heat},${130 + 40 * heat},100,.95)`; ctx.beginPath(); ctx.ellipse(gx, top + u * capR * .55, u * capR * .9, u * capR * .28, 0, 0, 7); ctx.fill();
+        // chapéu do cogumelo
+        for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2 + f.t * .35, rx = Math.cos(a) * capR * .72, ry = Math.sin(a) * capR * .32 - capR * .1;
+          const cx = gx + u * rx, cy = top + u * ry, rr = u * capR * (.55 + .08 * Math.sin(j * 2.3 + f.t));
+          const gc = ctx.createRadialGradient(cx, cy - rr * .3, 0, cx, cy, rr);
+          gc.addColorStop(0, `rgb(255,${200 + 40 * heat},${120 * heat + 90})`); gc.addColorStop(.5, `rgb(${200 + 55 * heat},${110 + 60 * heat},${60})`); gc.addColorStop(1, `rgb(${90 + 60 * heat},${70 + 30 * heat},65)`);
+          ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); }
+        ctx.globalCompositeOperation = 'lighter'; const gl = ctx.createRadialGradient(gx, top, 0, gx, top, u * capR * 1.6);
+        gl.addColorStop(0, `rgba(255,220,120,${.55 * heat})`); gl.addColorStop(1, 'rgba(255,120,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, top, u * capR * 1.6, 0, 7); ctx.fill();
+        ctx.restore();
+        if (Math.random() < dt * 10 * heat) parts.push({ x: f.x + (Math.random() - .5) * capR, y: f.y - H + (Math.random() - .5) * 2, vx: (Math.random() - .5) * .6, vy: -.2, life: 0, max: 1.5, r: .9, kind: 'fire' });
+      } else if (f.kind === 'white') {
+        f.t += dt; const k = f.t / .7; if (k >= 1) { fx.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(255,252,235,${.9 * (1 - k) ** 2})`; ctx.fillRect(-50, -50, cw + 100, ch + 100);
+      } else if (f.kind === 'ring') {
+        f.t += dt; if (f.t < 0) continue; const k = f.t / (f.R > 15 ? 1.2 : .6); if (k >= 1) { fx.splice(i, 1); continue; }
+        const [sx, sy] = toS(f.x, f.y);
+        ctx.strokeStyle = `rgba(255,255,255,${.8 * (1 - k)})`; ctx.lineWidth = Math.max(1.5, s * .5 * (1 - k));
+        ctx.beginPath(); ctx.ellipse(sx, sy, s * f.R * k, s * f.R * k * .72, 0, 0, 7); ctx.stroke();
+      } else if (f.kind === 'scorch') {
+        f.t += dt; const k = f.t / 7; if (k >= 1) { fx.splice(i, 1); continue; }
+        const [sx, sy] = toS(f.x, f.y), R = s * f.R, g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+        g2.addColorStop(0, `rgba(25,15,10,${.55 * (1 - k)})`); g2.addColorStop(1, 'rgba(25,15,10,0)');
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.fill();
       } else if (f.kind === 'flash') {
         f.t += dt; const k = f.t / (f.big ? .7 : .45); if (k >= 1) { fx.splice(i, 1); continue; }
-        const [sx, sy] = toS(f.x, f.y), R = s * (f.big ? 7 : 4) * (0.3 + k);
+        const [sx, sy] = toS(f.x, f.y), R = s * (f.big ? 11 : 6) * (0.3 + k); ctx.globalCompositeOperation = 'lighter';
         const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, R); gr.addColorStop(0, `rgba(255,250,220,${1 - k})`); gr.addColorStop(.4, `rgba(255,170,40,${.8 * (1 - k)})`); gr.addColorStop(1, 'rgba(255,80,0,0)');
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.fill();
-        ctx.strokeStyle = `rgba(255,255,255,${.6 * (1 - k)})`; ctx.lineWidth = Math.max(1, s * .25); ctx.beginPath(); ctx.arc(sx, sy, R * 1.3, 0, 7); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
       } else if (f.kind === 'conq') {
         f.t += dt; const k = f.t / 1.8; if (k >= 1) { fx.splice(i, 1); continue; }
         const a = (1 - k) * (.5 + .5 * Math.sin(f.t * 14));
@@ -637,23 +773,56 @@ async function startHost() {
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]; p.life += dt; if (p.life >= p.max) { parts.splice(i, 1); continue; }
-      p.x += p.vx * dt * 4; p.y += p.vy * dt * 4; p.vx *= .96; p.vy *= .96; if (p.smoke) p.vy -= dt * .15;
-      const k = p.life / p.max, [sx, sy] = toS(p.x, p.y), r = s * p.r * (p.smoke ? 1 + k * 1.5 : 1 - k * .5);
-      ctx.fillStyle = p.smoke ? `rgba(70,75,82,${.45 * (1 - k)})` : k < .3 ? `rgba(255,240,170,${1 - k})` : k < .6 ? `rgba(255,140,30,${1 - k})` : `rgba(160,40,20,${1 - k})`;
-      ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+      const kind = p.kind || (p.smoke ? 'smoke' : 'fire');
+      p.x += p.vx * dt * 4; p.y += p.vy * dt * 4;
+      const drag = kind === 'spark' ? .9 : kind === 'debris' ? .985 : .95; p.vx *= drag; p.vy *= drag;
+      if (p.g) p.vy += dt * 6; if (kind === 'smoke' || kind === 'puff') p.vy -= dt * .12; if (kind === 'bubble') p.vy -= dt * .6;
+      const k = p.life / p.max, [sx, sy] = toS(p.x, p.y);
+      if (kind === 'fire') {
+        ctx.globalCompositeOperation = 'lighter'; const r = s * p.r * (1 + k * .6);
+        ctx.fillStyle = k < .25 ? `rgba(255,245,190,${1 - k})` : k < .55 ? `rgba(255,150,40,${.95 - k})` : `rgba(190,50,20,${.9 - k})`;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+      } else if (kind === 'spark') {
+        ctx.strokeStyle = `rgba(255,230,150,${1 - k})`; ctx.lineWidth = Math.max(1, s * .16); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - p.vx * s * .25, sy - p.vy * s * .25); ctx.stroke();
+      } else if (kind === 'debris') {
+        if (Math.random() < .5) parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0, max: .6, r: .3, kind: 'smoke' });
+        ctx.fillStyle = `rgba(40,30,25,${1 - k * .5})`; ctx.save(); ctx.translate(sx, sy); ctx.rotate(p.life * 9); ctx.fillRect(-s * p.r, -s * p.r * .6, s * p.r * 2, s * p.r * 1.2); ctx.restore();
+      } else if (kind === 'smoke') {
+        const r = s * p.r * (1 + k * 1.8); ctx.fillStyle = `rgba(60,62,68,${.5 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+      } else if (kind === 'puff') {
+        const r = s * p.r * (1 + k * 1.4); ctx.fillStyle = `rgba(255,255,255,${.45 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+      } else if (kind === 'bubble') {
+        ctx.strokeStyle = `rgba(230,250,255,${.8 * (1 - k)})`; ctx.lineWidth = Math.max(1, s * .08);
+        ctx.beginPath(); ctx.arc(sx + Math.sin(p.life * 8) * s * .15, sy, s * p.r, 0, 7); ctx.stroke();
+      } else if (kind === 'ripple') {
+        ctx.strokeStyle = `rgba(255,255,255,${.5 * (1 - k)})`; ctx.lineWidth = Math.max(1, s * .1);
+        ctx.beginPath(); ctx.ellipse(sx, sy, s * p.r * (1 + k * 3), s * p.r * (1 + k * 3) * .4, 0, 0, 7); ctx.stroke();
+      } else if (kind === 'splash') {
+        ctx.fillStyle = `rgba(220,245,255,${.9 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx, sy, s * p.r * (1 - k * .5), 0, 7); ctx.fill();
+      }
     }
   }
   function battleFX(B) {
-    const atkColor = G.players[B.atk].color;
-    B.ar.forEach((v, i) => missile(B.from, B.to, i * .28, () => { if (i < B.lossD) explode(B.to, B.took && i === B.lossD - 1); }));
-    for (let j = 0; j < B.lossA; j++) setTimeout(() => missile(B.to, B.from, 0, () => explode(B.from, false)), 500 + j * 300);
-    if (B.took) setTimeout(() => { flyover(B.from, B.to, atkColor); conquerFX(B.to, atkColor); }, 1500);
+    const atkColor = G.players[B.atk].color, defColor = G.players[B.def]?.color || '#ccc';
+    // 1) troca de tiros de metralhadora
+    fx.push({ kind: 'mg', a: center(B.from), b: center(B.to), t: 0, dur: 1.5, bullets: [], acc: 0, ca: atkColor, cb: defColor }); sGun(1.4);
+    // 2) mísseis e explosões
+    setTimeout(() => {
+      B.ar.forEach((v, i) => missile(B.from, B.to, i * .28, () => { if (i < B.lossD && !(B.took && i === B.lossD - 1)) explode(B.to, false); }));
+      for (let j = 0; j < B.lossA; j++) setTimeout(() => missile(B.to, B.from, 0, () => explode(B.from, false)), 500 + j * 300);
+    }, 900);
+    // 3) conquista: bomba atômica
+    if (B.took) {
+      setTimeout(() => fx.push({ kind: 'nuke', x: center(B.to)[0], y: center(B.to)[1], t: 0, boom: false }), 1900);
+      setTimeout(() => { flyover(B.from, B.to, atkColor); conquerFX(B.to, atkColor); }, 3600);
+    }
     setTimeout(() => {
       const h = battleHTML(B), el = $('battle');
       el.innerHTML = `<div class="t">${esc(M.terr[B.from].name)} ⟶ ${esc(M.terr[B.to].name)}</div>
         <div class="dice anim">${h.ad}</div><div class="dice anim">${h.dd}</div><div class="r">${h.txt}</div>`;
-      el.classList.remove('hide'); clearTimeout(battleFX.h); battleFX.h = setTimeout(() => el.classList.add('hide'), 4200);
-    }, 1300);
+      el.classList.remove('hide'); clearTimeout(battleFX.h); battleFX.h = setTimeout(() => el.classList.add('hide'), 4500);
+    }, 2200);
   }
   function drawPending(now) {
     const P = G.pending; if (!P) return;
