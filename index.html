@@ -71,24 +71,25 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 
 <!-- ===================== MAPA (host) ===================== -->
 <style>
-#host{position:fixed;inset:0;background:#061524}
+#host{position:fixed;inset:0;background:#061524;--u:min(1.05vh,.58vw)}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hb{position:absolute;font-family:var(--disp)}
-#hTop{left:50%;top:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:60vw}
-#hBan{display:flex;align-items:center;gap:12px;background:#04101cdd;border:2px solid var(--pc,#fff3);border-radius:999px;padding:6px 8px 6px 18px;font-size:clamp(15px,1.8vw,24px);font-weight:700;white-space:nowrap}
+#hTop{left:50%;top:calc(var(--u)*1);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.6);pointer-events:none;max-width:56vw}
+#hBan{display:flex;align-items:center;gap:calc(var(--u)*1.2);background:#04101cdd;border:2px solid var(--pc,#fff3);border-radius:999px;padding:calc(var(--u)*.5) calc(var(--u)*.7) calc(var(--u)*.5) calc(var(--u)*1.6);font-size:calc(var(--u)*2.5);font-weight:700;white-space:nowrap}
 #hBan .who{color:var(--pc)}
 .steps{display:flex;gap:4px}
-.steps span{padding:4px 10px;border-radius:999px;font-size:.62em;background:#ffffff10;color:#ffffff70;letter-spacing:.04em}
+.steps span{padding:calc(var(--u)*.35) calc(var(--u)*.9);border-radius:999px;font-size:.62em;background:#ffffff10;color:#ffffff70;letter-spacing:.04em}
 .steps span.on{background:var(--pc,#fff);color:#111}
-#hMsg{background:#04101ccc;border-radius:10px;padding:4px 12px;font:600 clamp(12px,1.2vw,16px) Inter,sans-serif;color:#dfe9f2;transition:opacity .4s}
-#hTL{left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:32vw}
-#hTL .tag{background:#04101cdd;border-radius:10px;padding:6px 12px;font-weight:700;font-size:clamp(13px,1.3vw,17px);display:flex;align-items:center}
-#hTL button{min-height:34px;font-size:12px;padding:0 10px;background:#04101cdd;border:1px solid #ffffff22;box-shadow:none}
-#plist{left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;max-width:98vw;justify-content:center}
-.pl{background:#04101cdd;border-radius:12px;padding:5px 24px 5px 10px;border-left:6px solid;font-size:clamp(11px,1.1vw,15px);position:relative;flex:0 1 auto;white-space:nowrap}
+#hMsg{background:#04101ccc;border-radius:calc(var(--u)*1);padding:calc(var(--u)*.4) calc(var(--u)*1.2);font:600 calc(var(--u)*1.7) Inter,sans-serif;color:#dfe9f2;transition:opacity .4s}
+#hTL{left:calc(var(--u)*1);top:calc(var(--u)*1);display:flex;gap:calc(var(--u)*.5);flex-direction:column;align-items:flex-start}
+#hTL .tag{background:#04101cdd;border-radius:calc(var(--u)*1);padding:calc(var(--u)*.5) calc(var(--u)*1.1);font-weight:700;font-size:calc(var(--u)*1.9);display:flex;align-items:center}
+#hTL .btns{display:flex;gap:calc(var(--u)*.5)}
+#hTL button{min-height:calc(var(--u)*3.6);font-size:calc(var(--u)*1.35);padding:0 calc(var(--u)*.9);border-radius:calc(var(--u)*.8);background:#04101cdd;border:1px solid #ffffff22;box-shadow:none}
+#plist{left:50%;bottom:calc(var(--u)*.8);transform:translateX(-50%);display:flex;gap:calc(var(--u)*.6);max-width:98vw;justify-content:center}
+.pl{background:#04101cdd;border-radius:calc(var(--u)*1);padding:calc(var(--u)*.4) calc(var(--u)*2.2) calc(var(--u)*.4) calc(var(--u)*.9);border-left:calc(var(--u)*.55) solid;font-size:calc(var(--u)*1.6);position:relative;flex:0 1 auto;white-space:nowrap}
 .pl b{display:block;font-size:1.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:12px}
 .pl small{color:var(--mute);font-family:Inter,sans-serif;font-size:.78em}
-.pl .dot{position:absolute;right:9px;top:11px;width:8px;height:8px;border-radius:50%;background:#3ddc84}
+.pl .dot{position:absolute;right:calc(var(--u)*.8);top:calc(var(--u)*.9);width:calc(var(--u)*.75);height:calc(var(--u)*.75);border-radius:50%;background:#3ddc84}
 .pl .cd{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:5px;vertical-align:middle;border:1px solid #0008}
 .pl.off .dot{background:#777}.pl.dead{opacity:.4}
 .pl.on{box-shadow:0 0 0 2px #fff,0 0 20px var(--c)}
@@ -99,18 +100,19 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 #lobby .lp{color:var(--mute);font:500 15px Inter,sans-serif;margin:6px 0 10px}
 #lobby .lpl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px;min-height:30px}
 #lobby .lpl span{padding:4px 12px;border-radius:999px;font-weight:700;color:#111}
-#battle{left:12px;bottom:64px;background:#04101cee;border-radius:16px;padding:10px 14px;text-align:center;border:1px solid #ffffff22;max-width:min(330px,30vw)}
-#battle .t{font-size:clamp(14px,1.6vw,20px);font-weight:700;margin-bottom:8px}
-#battle .die{width:clamp(28px,2.6vw,40px);padding:5px}
+#battle{left:calc(var(--u)*1);bottom:calc(var(--u)*7);background:#04101cee;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.9) calc(var(--u)*1.2);text-align:center;border:1px solid #ffffff22;max-width:30vw}
+#battle .t{font-size:calc(var(--u)*1.8);font-weight:700;margin-bottom:calc(var(--u)*.6)}
+#battle .die{width:calc(var(--u)*3.6);padding:calc(var(--u)*.45);border-radius:calc(var(--u)*.8)}
+#battle .dice{gap:calc(var(--u)*.6)}
 #battle .dice{margin:5px 0}
-#battle .r{margin-top:6px;font:600 clamp(12px,1.3vw,16px) Inter,sans-serif;color:#dde}
+#battle .r{margin-top:calc(var(--u)*.5);font:600 calc(var(--u)*1.4) Inter,sans-serif;color:#dde}
 #winner{inset:0;display:grid;place-items:center;background:radial-gradient(circle,#000a,#000e);text-align:center;padding:20px}
 #winner h2{font-size:clamp(34px,6vw,76px);margin:0;line-height:1.05}
 #winner p{font:500 clamp(14px,1.8vw,22px) Inter,sans-serif;color:#cfe0ee;max-width:700px;margin:14px auto 0}
 </style>
 <div id="host" class="hide">
   <canvas id="map"></canvas>
-  <div class="hb" id="hTL"><span class="tag" id="hCode"></span><button class="fsBtn">Tela cheia</button><button id="hSnd">Som: ligado</button><button id="hSkip" class="hide">Pular vez</button></div>
+  <div class="hb" id="hTL"><span class="tag" id="hCode"></span><div class="btns"><button class="fsBtn">Tela cheia</button><button id="hSnd">Som: ligado</button><button id="hSkip" class="hide">Pular vez</button></div></div>
   <div class="hb" id="hTop"><div id="hBan" class="hide"></div><div id="hMsg" class="hide"></div></div>
   <div class="hb" id="plist"></div>
   <div class="hb" id="lobby">
@@ -359,7 +361,7 @@ async function startHost() {
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1); cw = cv.clientWidth; ch = cv.clientHeight;
     cv.width = cw * dpr; cv.height = ch * dpr; ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const padT = Math.min(64, ch * .09), padB = Math.min(58, ch * .08);
+    const padT = ch * .1, padB = ch * .095;
     const s = Math.min(cw / (M.maxx - M.minx), (ch - padT - padB) / (M.maxy - M.miny));
     fit = { s, ox: (cw - (M.maxx - M.minx) * s) / 2 - M.minx * s, oy: padT + (ch - padT - padB - (M.maxy - M.miny) * s) / 2 - M.miny * s };
     statKey = '';
@@ -383,14 +385,14 @@ async function startHost() {
       g.moveTo(x, y); g.lineTo(x + L, y - L * .25); }
     g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `italic 600 ${Math.max(11, s * 1.7)}px 'Chakra Petch',sans-serif`; g.fillStyle = '#e4f3ffaa';
+    g.font = `italic 600 ${s * 1.45}px 'Chakra Petch',sans-serif`; g.fillStyle = '#e4f3ff88';
     OCEANS.forEach(([n, lon, lat]) => g.fillText(n, ...toS(...ll(lon, lat))));
     // nomes dos continentes
     M.conts.forEach((C, k) => {
       const [x, y] = toS(...ll(...CONT_LABEL[k]));
-      g.font = `700 ${Math.max(11, s * 1.9)}px 'Chakra Petch',sans-serif`; g.lineWidth = Math.max(2, s * .4); g.strokeStyle = '#0b2a4f99';
-      g.strokeText(C.name, x, y); g.fillStyle = '#fff'; g.fillText(C.name, x, y);
-      g.font = `700 ${Math.max(10, s * 1.5)}px 'Chakra Petch',sans-serif`; g.fillStyle = '#ffe27a'; g.fillText('+' + C.bonus + ' exércitos', x, y + s * 2.2);
+      g.font = `700 ${s * 1.6}px 'Chakra Petch',sans-serif`; g.lineWidth = s * .35; g.strokeStyle = '#0b2a4f99';
+      const lbl = C.name + '  +' + C.bonus; g.strokeText(lbl, x, y); g.fillStyle = '#fff'; g.fillText(C.name, x - g.measureText('  +' + C.bonus).width / 2, y);
+      g.fillStyle = '#ffe27a'; g.fillText('+' + C.bonus, x + g.measureText(C.name + '  ').width / 2, y);
     });
     // rotas marítimas: linhas brancas finas
     g.lineWidth = Math.max(1, s * .2); g.strokeStyle = '#ffffffc0'; g.lineCap = 'round';
@@ -421,8 +423,8 @@ async function startHost() {
     g.lineWidth = .35; g.strokeStyle = '#ffffffee'; g.stroke(M.land);
     g.restore();
     // nomes dos territórios em etiquetas, posicionadas sem colidir com marcadores e outras etiquetas
-    g.font = `700 ${Math.max(10, s * 1.55)}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const R = Math.max(10, s * 1.45), h = Math.max(13, s * 2.1);
+    g.font = `700 ${s * 1.35}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const R = s * 1.3, h = s * 1.85;
     const badges = M.terr.map(T => { const [x, y] = toS(T.lx, T.ly + .4); return [x - R * 1.2, y - R * 1.2, x + R * 1.2, y + R * 1.2]; });
     const hit = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
     const placed = [];
@@ -445,7 +447,7 @@ async function startHost() {
   }
   const shownTroops = new Array(NT).fill(0), pop = new Array(NT).fill(0);
   function drawBadges(now) {
-    const s = fit.s, R = Math.max(10, s * 1.45);
+    const s = fit.s, R = s * 1.3;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     M.terr.forEach((T, t) => {
       const [x, y] = toS(T.lx, T.ly + .4), tr = G.troops[t];
@@ -548,7 +550,6 @@ async function startHost() {
           ctx.fillStyle = col; ctx.fillRect(-z * .2, -z * .16, z * .45, z * .32);
         }
         ctx.restore();
-        if (f.owner != null) tag(sx, sy - z * 1.4, `${ownerName(f.owner)} • ${f.kind === 'sub' ? 'NUCLEAR' : 'NAVIO'}`, col);
       } else if (f.kind === 'plane' || f.kind === 'jet') {
         if (f.owner != null && f.kind === 'plane' && !G.players[f.owner]?.alive) continue;
         f.t += dt * f.spd;
@@ -563,7 +564,6 @@ async function startHost() {
           ctx.beginPath(); ctx.moveTo(...f.trail[k - 1]); ctx.lineTo(...f.trail[k]); ctx.stroke(); }
         const col = f.kind === 'jet' ? f.color : f.owner != null ? G.players[f.owner].color : '#e8eef3';
         drawPlane(sx, sy, ang, Math.max(6, s * (f.kind === 'jet' ? 1.2 : 1.05)), col);
-        if (f.kind === 'plane' && f.owner != null) tag(sx, sy - s * 2.6, `${ownerName(f.owner)} • ${f.model}`, col);
       } else if (f.kind === 'missile') {
         f.t += dt * f.spd; if (f.t < 0) continue;
         if (!f.launched) { f.launched = true; sLaunch(); }
@@ -627,7 +627,7 @@ async function startHost() {
     drawPlane(jx, jy, a + Math.PI / 2, Math.max(5, s * .8), col);
   }
   function drawCursor(color, label) {
-    const R = Math.max(18, Math.min(cw, ch) * .032), { x, y } = cur;
+    const R = Math.min(cw, ch) * .038, { x, y } = cur;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R * .28, y + R * 1.1); ctx.lineTo(x + R * .5, y + R * .62); ctx.lineTo(x + R * 1.05, y + R * .55); ctx.closePath();
     ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = Math.max(2, R * .1); ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.stroke();
     if (label) {
