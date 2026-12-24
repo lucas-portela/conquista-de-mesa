@@ -51,7 +51,7 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 <div id="home">
   <div class="box">
     <h1>Conquista <span>de mesa</span></h1>
-    <p>Um celular projeta o mapa-múndi na mesa. Os outros viram controle: trackpad, dados, cartas e tropas.</p>
+    <p>Um celular projeta o mapa-múndi na mesa. Os outros viram controle: territórios, dados, cartas e tropas.</p>
     <div class="card">
       <h2>Projetar o mapa</h2>
       <small>Use no celular ligado ao projetor.</small>
@@ -141,15 +141,25 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 #cSteps span{flex:1;text-align:center;padding:6px 0;border-radius:10px;font:700 13px var(--disp);background:var(--panel);color:#ffffff55;letter-spacing:.03em}
 #cSteps span.on{background:var(--me);color:#111}
 #cSteps span.done{color:#ffffffaa}
-#pad{flex:1 1 34%;min-height:170px;margin:8px 12px;border-radius:20px;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--mute);font-size:14px;position:relative;overflow:hidden;
-  background:radial-gradient(circle,#ffffff14 1.2px,transparent 1.5px) 0 0/20px 20px,linear-gradient(#0f2a42,#0a1f33);border:2px solid var(--me)}
-#pad::before{content:'';position:absolute;width:56px;height:56px;border:2px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 18px #ffffff07}
-#pad.off{opacity:.35;border-color:var(--line)}
-#pad.act{background-color:#163452;border-style:dashed}
-#pad b{display:block;color:var(--ink);font:700 18px var(--disp);margin-bottom:2px;position:relative}
-#pad .t{position:relative}
-#pad .sel{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-#pad .sel span{background:#04101ccc;border-radius:999px;padding:4px 12px;color:#fff;font:600 13px Inter,sans-serif;border:2px solid}
+#pick{flex:1 1 40%;min-height:180px;margin:8px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+#pick.off .wait{display:grid}#pick.off .live{display:none}
+#pick .wait{display:none;flex:1;place-items:center;text-align:center;border-radius:18px;border:2px dashed var(--line);color:var(--mute);padding:16px}
+#pick .wait b{display:block;color:var(--ink);font:700 19px var(--disp);margin-bottom:4px}
+#pick .live{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+#pick .hd{display:flex;align-items:center;gap:8px}
+#pick .hd b{font:700 17px var(--disp);flex:1}
+#pick .hd button{min-height:36px;font-size:13px;padding:0 12px}
+#pick .chips{display:flex;gap:6px;flex-wrap:wrap}
+#pick .chips span{background:var(--panel);border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;border:2px solid}
+#q{min-height:46px;padding-left:40px;background:#061321 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2394afc5' stroke-width='2.2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") no-repeat 13px 50%}
+#opts{flex:1;overflow:auto;border-radius:14px;background:var(--panel);border:1px solid var(--line);min-height:0}
+#opts button{display:flex;align-items:center;gap:10px;width:100%;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid #ffffff0d;min-height:52px;padding:0 14px;text-align:left;font:600 16px Inter,sans-serif}
+#opts button:active,#opts button.on{background:#ffffff14}
+#opts .cd{width:12px;height:12px;border-radius:3px;flex:none}
+#opts .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#opts .in{color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
+#opts .ow{width:10px;height:10px;border-radius:50%;flex:none}
+#opts .empty{padding:18px;color:var(--mute);text-align:center;font-size:14px}
 #cPanel{padding:10px 12px 14px;background:var(--panel);border-top:1px solid var(--line);overflow:auto;flex:0 1 auto;max-height:56vh;border-radius:18px 18px 0 0}
 #cPanel h2{font:700 21px/1.15 var(--disp);margin:2px 0 4px}
 #cPanel p{margin:0 0 10px;color:var(--mute);font-size:14.5px}
@@ -185,12 +195,16 @@ button .die{width:26px;padding:4px;border-radius:7px;display:inline-grid;vertica
 #res{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:#04101cf2;border-radius:18px;padding:14px 18px;text-align:center;z-index:8;width:min(94vw,360px);border:1px solid #ffffff22;box-shadow:0 10px 40px #000a}
 #res .dice{margin:6px 0}
 #res .r{font-size:14px;margin-top:6px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#04101cf2;padding:11px 18px;border-radius:14px;font-size:14px;z-index:11;border:1px solid #ffffff22;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#04101cf2;padding:11px 18px;border-radius:14px;font-size:14px;z-index:11;border:1px solid #ffffff22;max-width:92vw;text-align:center}
 </style>
 <div id="ctl" class="hide">
   <div id="cTop"><span class="nm" id="cName"></span><span class="inf" id="cInfo">Conectando…</span><button id="bObj" class="ghost hide">Objetivo</button><button class="fsBtn ghost">Tela cheia</button></div>
   <div id="cSteps" class="hide"><span>Reforço</span><span>Ataque</span><span>Remanejar</span></div>
-  <div id="pad" class="off"><b>Trackpad</b><span class="t">Fica ativo na sua vez</span><div class="sel"></div></div>
+  <div id="pick" class="off">
+    <div class="wait"><div><b id="wT">Aguarde</b><span id="wS">A seleção de territórios fica ativa na sua vez</span></div></div>
+    <div class="live"><div class="hd"><b id="pT"></b><button class="ghost" id="pBack">Voltar</button></div><div class="chips" id="pC"></div>
+      <input id="q" type="search" placeholder="Pesquisar território" autocomplete="off" enterkeyhint="search"><div id="opts" role="listbox"></div></div>
+  </div>
   <div id="cPanel"></div>
   <div id="sheet" class="hide"></div>
   <div id="defend" class="hide"></div>
@@ -645,7 +659,7 @@ async function startHost() {
     if (shake > 0) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= .88; if (shake < .3) shake = 0; }
     ctx.drawImage(stat, 0, 0, cw, ch);
     const play = playing(), pulse = .25 + .25 * Math.sin(now / 200);
-    const hover = play && G.phase !== 'fim' ? hitTerr(cur.x, cur.y) : -1;
+    const hover = -1;
     let sel = G.sel;
     if (G.pending) sel = [G.pending.from, G.pending.to]; else if (G.occupy) sel = [G.occupy.from, G.occupy.to];
     if (play) {
@@ -656,7 +670,6 @@ async function startHost() {
     if (play) drawBadges(now);
     stepFX(dt, now);
     if (play) drawPending(now);
-    if (play && G.phase !== 'fim') drawCursor(G.players[G.turn].color, hover >= 0 ? M.terr[hover].name : '');
     ctx.restore();
     requestAnimationFrame(frame);
   }
@@ -790,6 +803,17 @@ async function startHost() {
         return;
       }
       case 'tap': tapAt(pi, peer); break;
+      case 'sel': {
+        const A = d.a ?? null, B = d.b ?? null, mineA = A != null && G.owner[A] === pi;
+        if (G.pending || G.occupy || (A != null && !mineA)) return;
+        if (B != null) {
+          if (A == null || !adjacent(M, A, B)) return;
+          if (G.phase === 'ataque' && (G.owner[B] === pi || G.troops[A] < 2)) return;
+          if (G.phase === 'mover' && G.owner[B] !== pi) return;
+          if (G.phase === 'reforco') return;
+        }
+        G.sel = A == null ? null : [A, B]; break;
+      }
       case 'clear': G.sel = null; break;
       case 'place': {
         placeOn(t, d.n | 0, pi, m => sendPriv?.({ toast: m }, peer));
@@ -905,7 +929,7 @@ async function startPlayer(code, name) {
   let cid = store.get('cid'); if (!cid) { cid = Math.random().toString(36).slice(2, 10); store.set('cid', cid); }
   store.set('name', name);
   $('cName').textContent = name;
-  const M = buildWorld(), P = $('cPanel'), pad = $('pad');
+  const M = buildWorld(), P = $('cPanel');
   let S = null, hand = [], obj = '', me = -1, host = null, sel = [null, null], selKey = '', pick = [], qty = 1, lastBattle = 0, resT = 0, objSeen = '';
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hide'), 2600); };
   const send = d => sendAct?.(d, host || undefined);
@@ -919,25 +943,50 @@ async function startPlayer(code, name) {
   }
   $('bObj').onclick = showObj;
 
-  /* trackpad */
-  let last = null, moved = 0, t0 = 0, pid = null, ax = 0, ay = 0;
-  pad.addEventListener('pointerdown', e => {
-    if (!myTurn() || pid !== null) return;
-    pid = e.pointerId; pad.setPointerCapture(pid); last = [e.clientX, e.clientY]; moved = 0; t0 = performance.now(); pad.classList.add('act');
-  });
-  pad.addEventListener('pointermove', e => {
-    if (e.pointerId !== pid) return;
-    const dx = e.clientX - last[0], dy = e.clientY - last[1];
-    ax += dx; ay += dy; moved += Math.abs(dx) + Math.abs(dy); last = [e.clientX, e.clientY];
-  });
-  const up = e => {
-    if (e.pointerId !== pid) return;
-    pid = null; pad.classList.remove('act');
-    if (moved < 12 && performance.now() - t0 < 350) { flush(); send({ type: 'tap' }); navigator.vibrate?.(15); }
-  };
-  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
-  function flush() { if (!ax && !ay) return; const w = pad.clientWidth || 300; send({ type: 'cur', dx: ax / w, dy: ay / w }); ax = ay = 0; }
-  setInterval(flush, 33);
+  /* seletor pesquisável de territórios */
+  const norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = $('q'), opts = $('opts');
+  let optKey = '', curOpts = null;
+  function choose(t) {
+    const o = curOpts; if (!o) return;
+    const a = o.step === 'a' ? t : sel[0], b = o.step === 'b' ? t : null;
+    sel = [a, b]; q.value = ''; send({ type: 'sel', a, b }); navigator.vibrate?.(15); render();
+  }
+  opts.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) choose(+b.dataset.t); });
+  q.addEventListener('input', () => drawOpts());
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = opts.querySelector('[data-t]'); if (f) { choose(+f.dataset.t); q.blur(); } } });
+  $('pBack').onclick = () => { const a = sel[1] != null ? sel[0] : null; sel = [a, null]; send(a == null ? { type: 'clear' } : { type: 'sel', a, b: null }); render(); };
+  function options() {
+    if (!myTurn() || S.pending || S.occupy || !S.players[me].alive) return null;
+    const mine = t => S.owner[t] === me, all = T.map((x, t) => t), nb = t => T[t].adj;
+    const pool = t => (S.general ?? S.toPlace) + ((S.contPool || [])[T[t].cont] || 0);
+    const own = t => `${S.troops[t]} exérc.`;
+    if (S.phase === 'reforco') {
+      if (!S.toPlace) return null;
+      return { step: 'a', title: sel[0] == null ? 'Onde colocar exércitos?' : 'Trocar território', items: all.filter(t => mine(t) && pool(t) > 0), info: own };
+    }
+    if (S.phase === 'ataque') {
+      const foes = t => nb(t).filter(x => !mine(x));
+      if (sel[0] == null) return { step: 'a', title: 'Atacar a partir de…', items: all.filter(t => mine(t) && S.troops[t] >= 2 && foes(t).length), info: t => `${S.troops[t]} exérc. · ${foes(t).length} alvo${foes(t).length > 1 ? 's' : ''}` };
+      return { step: 'b', title: sel[1] == null ? 'Escolha o alvo' : 'Trocar alvo', items: foes(sel[0]), info: t => `${S.troops[t]} exérc.`, owner: true };
+    }
+    if (S.phase === 'mover') {
+      const free = t => S.troops[t] - 1 - (S.movedIn[t] || 0), friends = t => nb(t).filter(mine);
+      if (sel[0] == null) return { step: 'a', title: 'Remanejar a partir de…', items: all.filter(t => mine(t) && free(t) > 0 && friends(t).length), info: t => `${free(t)} livre${free(t) > 1 ? 's' : ''}` };
+      return { step: 'b', title: sel[1] == null ? 'Mover para…' : 'Trocar destino', items: friends(sel[0]), info: own };
+    }
+    return null;
+  }
+  function drawOpts() {
+    const o = curOpts; if (!o) return;
+    const k = norm(q.value.trim());
+    const list = o.items.filter(t => !k || norm(T[t].name).includes(k) || norm(M.conts[T[t].cont].name).includes(k))
+      .sort((a, b) => T[a].name.localeCompare(T[b].name, 'pt'));
+    opts.innerHTML = list.length ? list.map(t => `<button data-t="${t}" class="${sel.includes(t) ? 'on' : ''}" role="option">
+        <span class="cd" style="background:${CONT_FILL[T[t].cont]}"></span><span class="nm">${esc(T[t].name)}</span>
+        ${o.owner ? `<span class="ow" style="background:${S.players[S.owner[t]].color}"></span>` : ''}<span class="in">${esc(o.info(t))}</span></button>`).join('')
+      : `<div class="empty">${o.items.length ? 'Nenhum território com esse nome' : 'Nenhum território disponível para esta ação'}</div>`;
+  }
 
   P.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
@@ -1005,7 +1054,7 @@ async function startPlayer(code, name) {
       if (S.firstRound) h += `<div class="banner">Primeira rodada: só distribuição de exércitos, sem ataques.</div>`;
       const here = sel[0] == null ? 0 : (S.general ?? S.toPlace) + ((S.contPool || [])[M.terr[sel[0]].cont] || 0);
       if (S.toPlace > 0) {
-        h += sel[0] == null ? '<p>Mova o cursor até um território seu e toque no trackpad. Tocar de novo no mesmo território coloca +1.</p>'
+        h += sel[0] == null ? '<p>Escolha um território seu na lista acima.</p>'
           : `<p>Em <b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]})</p>
              <div class="row"><button data-a="place" data-v="1">+1</button><button data-a="place" data-v="5" ${here < 5 ? 'disabled' : ''}>+5</button><button class="main" data-a="place" data-v="0" ${here ? '' : 'disabled'}>Todos (${here})</button></div>`;
       } else h += S.firstRound ? `<button class="big main" data-a="endTurn" ${hand.length >= 5 ? 'disabled' : ''}>Encerrar turno</button>`
@@ -1021,8 +1070,8 @@ async function startPlayer(code, name) {
         h = `<h2>Mísseis prontos…</h2><p>${esc(S.players[S.owner[S.pending.to]].name)} está rolando a defesa.</p>`;
       } else {
         h = '<h2>Ataque</h2>';
-        if (sel[0] == null) h += '<p>Selecione um território seu com 2 ou mais exércitos.</p>';
-        else if (sel[1] == null) h += `<p>Agora selecione um vizinho inimigo de <b>${esc(T[sel[0]].name)}</b>.</p>`;
+        if (sel[0] == null) h += '<p>Escolha na lista de onde atacar. Só aparecem territórios com 2+ exércitos e vizinhos inimigos.</p>';
+        else if (sel[1] == null) h += `<p>Agora escolha o alvo: só aparecem os vizinhos inimigos de <b>${esc(T[sel[0]].name)}</b>.</p>`;
         else {
           const max = Math.min(3, S.troops[sel[0]] - 1);
           h += `<p><b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]}) ⟶ <b>${esc(T[sel[1]].name)}</b> (${S.troops[sel[1]]})</p>
@@ -1032,8 +1081,8 @@ async function startPlayer(code, name) {
       }
     } else if (S.phase === 'mover') {
       h = '<h2>Remanejar exércitos</h2>';
-      if (sel[0] == null) h += '<p>Selecione o território de origem.</p>';
-      else if (sel[1] == null) h += `<p>Selecione um vizinho seu de <b>${esc(T[sel[0]].name)}</b>.</p>`;
+      if (sel[0] == null) h += '<p>Escolha na lista de onde tirar exércitos.</p>';
+      else if (sel[1] == null) h += `<p>Escolha para qual vizinho seu mover.</p>`;
       else {
         const avail = S.troops[sel[0]] - 1 - (S.movedIn[sel[0]] || 0);
         qty = Math.max(1, Math.min(Math.max(1, avail), qty));
@@ -1046,12 +1095,21 @@ async function startPlayer(code, name) {
     }
     P.innerHTML = h;
 
-    // trackpad
-    const on = myTurn() && my.alive && !S.pending && !S.occupy;
-    pad.classList.toggle('off', !on);
-    pad.querySelector('b').textContent = on ? 'Trackpad' : S.phase === 'lobby' ? 'Trackpad' : myTurn() ? 'Aguarde' : 'Vez de ' + cur.name;
-    pad.querySelector('.t').textContent = on ? 'Arraste para mover o cursor · toque para selecionar' : S.phase === 'lobby' ? 'Fica ativo na sua vez' : myTurn() ? (S.pending ? 'Os mísseis saem quando a defesa rolar' : 'Use os botões abaixo') : 'Acompanhe no mapa';
-    pad.querySelector('.sel').innerHTML = on ? [sel[0] != null && chip(sel[0], '#fff'), sel[1] != null && chip(sel[1], '#ff4f4f')].filter(Boolean).join('') : '';
+    // seletor
+    const o = options(), pk = $('pick');
+    pk.classList.toggle('off', !o);
+    if (!o) {
+      $('wT').textContent = S.phase === 'lobby' ? 'Seleção de territórios' : !my.alive ? 'Eliminado' : myTurn() ? (S.pending ? 'Aguardando a defesa' : S.occupy ? 'Território conquistado' : 'Use os botões abaixo') : 'Vez de ' + cur.name;
+      $('wS').textContent = S.phase === 'lobby' ? 'Fica ativa na sua vez' : myTurn() ? (S.pending ? 'Os mísseis saem quando a defesa rolar' : 'Escolha a próxima ação embaixo') : 'Acompanhe no mapa';
+      curOpts = null; optKey = '';
+    } else {
+      $('pT').textContent = o.title;
+      $('pBack').classList.toggle('hide', sel[0] == null || S.phase === 'reforco');
+      $('pC').innerHTML = [sel[0] != null && chip(sel[0], '#fff'), sel[1] != null && chip(sel[1], '#ff4f4f')].filter(Boolean).join('');
+      curOpts = o;
+      const key = S.phase + o.step + o.items.join(',') + sel.join(',') + o.items.map(t => S.troops[t]).join(',');
+      if (key !== optKey) { optKey = key; drawOpts(); }
+    }
 
     // defesa
     const D = $('defend');
