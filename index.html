@@ -41,9 +41,9 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 #home h1{font:700 clamp(36px,9vw,52px)/1 var(--disp);margin:0 0 8px;letter-spacing:.01em}
 #home h1 span{color:var(--acc)}
 #home p{color:var(--mute);margin:0 0 22px}
-#home .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
-#home .card h2{font:700 18px var(--disp);margin:0 0 4px}
-#home .card small{color:var(--mute);display:block;margin-bottom:12px}
+#home .hcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+#home .hcard h2{font:700 18px var(--disp);margin:0 0 4px}
+#home .hcard small{color:var(--mute);display:block;margin-bottom:12px}
 #home label{display:block;font-size:14px;color:var(--mute);margin:10px 0 6px}
 #home button{width:100%;margin-top:12px}
 #err{color:#ff9b9b;font-size:14px;min-height:18px}
@@ -52,12 +52,12 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
   <div class="box">
     <h1>Conquista <span>de mesa</span></h1>
     <p>Um celular projeta o mapa-múndi na mesa. Os outros viram controle: territórios, dados, cartas e tropas.</p>
-    <div class="card">
+    <div class="hcard">
       <h2>Projetar o mapa</h2>
       <small>Use no celular ligado ao projetor.</small>
       <button id="bHost" class="main">Esta tela é o mapa</button>
     </div>
-    <div class="card">
+    <div class="hcard">
       <h2>Entrar como jogador</h2>
       <label for="iCode">Código da mesa</label>
       <input id="iCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Ex.: KMTR">
