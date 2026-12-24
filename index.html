@@ -72,7 +72,7 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 <!-- ===================== MAPA (host) ===================== -->
 <style>
 #host{position:fixed;inset:0;background:#061524;--u:min(1.05vh,.58vw)}
-#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hb{position:absolute;font-family:var(--disp)}
 #hTop{left:50%;top:calc(var(--u)*1);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.6);pointer-events:none;max-width:56vw}
 #hBan{display:flex;align-items:center;gap:calc(var(--u)*1.2);background:#04101cdd;border:2px solid var(--pc,#fff3);border-radius:999px;padding:calc(var(--u)*.5) calc(var(--u)*.7) calc(var(--u)*.5) calc(var(--u)*1.6);font-size:calc(var(--u)*2.5);font-weight:700;white-space:nowrap}
@@ -112,7 +112,7 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 </style>
 <div id="host" class="hide">
   <canvas id="map"></canvas>
-  <div class="hb" id="hTL"><span class="tag" id="hCode"></span><div class="btns"><button class="fsBtn">Tela cheia</button><button id="hSnd">Som: ligado</button><button id="hSkip" class="hide">Pular vez</button></div></div>
+  <div class="hb" id="hTL"><span class="tag" id="hCode"></span><div class="btns"><button class="fsBtn">Tela cheia</button><button id="hSnd">Som: ligado</button><button id="hFit">Ajustar mapa</button><button id="hSkip" class="hide">Pular vez</button></div></div>
   <div class="hb" id="hTop"><div id="hBan" class="hide"></div><div id="hMsg" class="hide"></div></div>
   <div class="hb" id="plist"></div>
   <div class="hb" id="lobby">
@@ -123,6 +123,7 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
       <div class="lpl" id="lPlayers"></div>
       <div class="lp" id="lCount">Aguardando jogadores…</div>
       <div class="lp" id="lNet" style="font-size:12px"></div>
+      <div class="lp" style="font-size:13px">Dica: no mapa, use dois dedos para zoom, um dedo para mover e toque duas vezes para reenquadrar.</div>
       <button id="lStart" class="main" disabled>Começar partida</button>
     </div>
   </div>
@@ -374,14 +375,44 @@ async function startHost() {
     cv.width = cw * dpr; cv.height = ch * dpr; ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const padT = ch * .1, padB = ch * .095;
     const s = Math.min(cw / (M.maxx - M.minx), (ch - padT - padB) / (M.maxy - M.miny));
-    fit = { s, ox: (cw - (M.maxx - M.minx) * s) / 2 - M.minx * s, oy: padT + (ch - padT - padB - (M.maxy - M.miny) * s) / 2 - M.miny * s };
+    base = { s, ox: (cw - (M.maxx - M.minx) * s) / 2 - M.minx * s, oy: padT + (ch - padT - padB - (M.maxy - M.miny) * s) / 2 - M.miny * s };
+    applyView();
     statKey = '';
   }
   addEventListener('resize', resize);
+  /* zoom e pan: tela = base × k + (tx, ty) */
+  let base = { s: 1, ox: 0, oy: 0 }, view = { k: 1, tx: 0, ty: 0 };
+  try { const v = JSON.parse(store.get('mapView') || 'null'); if (v && v.k > 0) view = v; } catch (e) {}
+  function applyView() {
+    fit = { s: base.s * view.k, ox: base.ox * view.k + view.tx, oy: base.oy * view.k + view.ty };
+  }
+  function saveView() { clearTimeout(saveView.h); saveView.h = setTimeout(() => store.set('mapView', JSON.stringify(view)), 400); }
+  function zoomAt(mx, my, f) {
+    const k2 = Math.max(.5, Math.min(5, view.k * f)), bx = (mx - view.tx) / view.k, by = (my - view.ty) / view.k;
+    view.k = k2; view.tx = mx - bx * k2; view.ty = my - by * k2; applyView(); saveView();
+  }
+  function panBy(dx, dy) { view.tx += dx; view.ty += dy; applyView(); saveView(); }
+  const ptrs = new Map(); let lastTap = 0, gest = null;
+  cv.addEventListener('pointerdown', e => {
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {} ptrs.set(e.pointerId, [e.clientX, e.clientY]); gest = null;
+    if (ptrs.size === 1) { const now = performance.now(); if (now - lastTap < 300) { view = { k: 1, tx: 0, ty: 0 }; applyView(); saveView(); } lastTap = now; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) return panBy(e.clientX - prev[0], e.clientY - prev[1]);
+    const [a, b] = [...ptrs.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gest) { zoomAt(mx, my, d / gest.d); panBy(mx - gest.mx, my - gest.my); }
+    gest = { d, mx, my };
+  });
+  const lift = e => { ptrs.delete(e.pointerId); gest = null; };
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  $('hFit').onclick = () => { view = { k: 1, tx: 0, ty: 0 }; applyView(); saveView(); };
   const playing = () => G.phase !== 'lobby' && G.owner.length === NT;
   function shade(hex, f) { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`; }
   function drawStatic() {
-    const key = cw + 'x' + ch + (playing() ? G.owner.join('') : 'L');
+    const key = cw + 'x' + ch + fit.s.toFixed(3) + fit.ox.toFixed(1) + fit.oy.toFixed(1) + (playing() ? G.owner.join('') : 'L');
     if (key === statKey) return; statKey = key;
     stat = stat || document.createElement('canvas'); stat.width = cw * dpr; stat.height = ch * dpr;
     const g = stat.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
