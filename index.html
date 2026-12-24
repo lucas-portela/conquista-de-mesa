@@ -211,7 +211,7 @@ const WORLD = {"lon0":-170.0,"dlon":3.0,"lat0":81.0,"dlat":2.1,"rows":["........
 const NT = WORLD.terr.length;
 const COLORS = ['#ff4d4d', '#3d8bff', '#2ecc71', '#ffd23f', '#b06cff', '#ff8c2b'];
 const COLOR_NAMES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja'];
-const CONT_FILL = ['#b8894f', '#6f9a5b', '#5f86b0', '#b0707e', '#bba158', '#8f74b0'];
+const CONT_FILL = ['#f39a2b', '#3fae4a', '#2f8fe0', '#c86bd6', '#f2cf2e', '#e8433f'];   // A. Norte laranja, A. Sul verde, Europa azul, África lilás, Ásia amarela, Oceania vermelha
 const CONT_LABEL = [[-150, 36], [-100, -38], [-24, 60], [-12, -22], [92, 80], [168, -38]];
 const SYM = ['▲', '■', '●', '★'];
 const PHASE = { lobby: 'Sala de espera', reforco: 'Reforço', ataque: 'Ataque', mover: 'Remanejar', fim: 'Fim de jogo' };
@@ -437,8 +437,7 @@ async function startHost() {
     // terra
     const play = playing();
     for (const c of M.cells) {
-      const base = play ? G.players[G.owner[c.t]].color : CONT_FILL[M.terr[c.t].cont];
-      const col = shade(base, (play ? .78 : .9) + c.v * .08);
+      const col = shade(CONT_FILL[M.terr[c.t].cont], .86 + c.v * .1);
       g.beginPath(); M.HEX.forEach(([hx, hy], i) => { const [x, y] = toS(c.x + hx, c.y + hy); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
       g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = 1; g.stroke();
     }
@@ -460,9 +459,12 @@ async function startHost() {
       const [x, y] = toS(T.lx, T.ly + .25), tr = G.troops[t];
       if (tr !== shownTroops[t]) { shownTroops[t] = tr; pop[t] = now; }
       const k = 1 + Math.max(0, .45 * (1 - (now - pop[t]) / 450));
-      ctx.beginPath(); ctx.arc(x, y, R * k, 0, 7); ctx.fillStyle = '#06121ef0'; ctx.fill();
-      ctx.lineWidth = Math.max(2, s * .22); ctx.strokeStyle = G.players[G.owner[t]]?.color || '#888'; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${R * 1.05 * k}px 'Chakra Petch',sans-serif`; ctx.fillText(tr, x, y + R * .06);
+      const col = G.players[G.owner[t]]?.color || '#888', n = parseInt(col.slice(1), 16);
+      const light = ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) > 150;
+      ctx.beginPath(); ctx.arc(x, y, R * k * 1.18, 0, 7); ctx.fillStyle = '#06121e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, R * k, 0, 7); ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = Math.max(1, s * .1); ctx.strokeStyle = '#ffffffcc'; ctx.stroke();
+      ctx.fillStyle = light ? '#111' : '#fff'; ctx.font = `700 ${R * 1.05 * k}px 'Chakra Petch',sans-serif`; ctx.fillText(tr, x, y + R * .06);
     });
   }
   function hilite(t, rgba) { ctx.save(); ctx.setTransform(dpr * fit.s, 0, 0, dpr * fit.s, dpr * fit.ox, dpr * fit.oy); ctx.fillStyle = rgba; ctx.fill(M.paths[t]); ctx.restore(); }
