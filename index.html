@@ -451,11 +451,17 @@ async function startHost() {
     // rotas marítimas: linhas brancas finas
     g.lineWidth = Math.max(1, s * .2); g.strokeStyle = '#ffffffc0'; g.lineCap = 'round';
     for (const L of M.sea) {
-      const [x1, y1, x2, y2] = L.p; g.beginPath();
-      if (L.wrap) {
-        const dir = Math.sign(x2 - x1), e1 = dir < 0 ? M.minx : M.maxx;
-        g.moveTo(...toS(x1, y1)); g.lineTo(...toS(e1, y1 + (y2 - y1) * .5));
-        g.moveTo(...toS(x2 + (dir < 0 ? M.W : -M.W), y2)); g.lineTo(...toS(dir < 0 ? M.maxx : M.minx, y1 + (y2 - y1) * .5));
+      const [x1, y1, x2, y2] = L.p; g.beginPath(); g.lineWidth = Math.max(1, s * .2); g.strokeStyle = '#ffffffc0';
+      if (L.wrap) {   // rota que atravessa a borda do mapa: sai do marcador de cada território até a borda
+        const A = M.terr[L.a], B = M.terr[L.b], left = A.lx < B.lx ? A : B, right = A.lx < B.lx ? B : A, ey = (left.ly + right.ly) / 2;
+        g.save(); g.setLineDash([s * .9, s * .6]); g.lineWidth = Math.max(1.5, s * .3);
+        g.moveTo(...toS(right.lx, right.ly)); g.quadraticCurveTo(...toS((right.lx + M.maxx) / 2, ey - 3), ...toS(M.maxx - .5, ey));
+        g.moveTo(...toS(left.lx, left.ly)); g.quadraticCurveTo(...toS((left.lx + M.minx) / 2, ey - 3), ...toS(M.minx + .5, ey));
+        g.stroke(); g.restore();
+        g.font = `600 ${s * 1.45}px Fredoka,'Chakra Petch',sans-serif`; g.lineWidth = s * .45; g.strokeStyle = '#132538'; g.fillStyle = '#fff';
+        g.textAlign = 'right'; g.strokeText(left.name + ' →', ...toS(M.maxx - 1, ey + 2.4)); g.fillText(left.name + ' →', ...toS(M.maxx - 1, ey + 2.4));
+        g.textAlign = 'left'; g.strokeText('← ' + right.name, ...toS(M.minx + 1, ey + 2.4)); g.fillText('← ' + right.name, ...toS(M.minx + 1, ey + 2.4));
+        g.textAlign = 'center'; g.beginPath(); continue;
       } else {
         const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - Math.hypot(x2 - x1, y2 - y1) * .18;
         g.moveTo(...toS(x1, y1)); g.quadraticCurveTo(...toS(mx, my), ...toS(x2, y2));
