@@ -133,57 +133,59 @@ input{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--l
 <!-- ===================== CONTROLE (jogador) ===================== -->
 <style>
 #ctl{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-#cTop{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:4px solid var(--me)}
-#cTop .nm{font:700 19px var(--disp);color:var(--me);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#04101c;border-bottom:4px solid var(--me)}
+#cTop .nm{font:700 18px var(--disp);color:var(--me);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cTop .inf{margin-left:auto;color:var(--mute);font-size:13px;text-align:right;white-space:nowrap}
-#cTop button{min-height:38px;font-size:13px;padding:0 12px}
-#cSteps{display:flex;gap:6px;padding:8px 12px 0}
-#cSteps span{flex:1;text-align:center;padding:6px 0;border-radius:10px;font:700 13px var(--disp);background:var(--panel);color:#ffffff55;letter-spacing:.03em}
-#cSteps span.on{background:var(--me);color:#111}
-#cSteps span.done{color:#ffffffaa}
-#pick{flex:1 1 40%;min-height:180px;margin:8px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
-#pick.off .wait{display:grid}#pick.off .live{display:none}
-#pick .wait{display:none;flex:1;place-items:center;text-align:center;border-radius:18px;border:2px dashed var(--line);color:var(--mute);padding:16px}
-#pick .wait b{display:block;color:var(--ink);font:700 19px var(--disp);margin-bottom:4px}
-#pick .live{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
-#pick .hd{display:flex;align-items:center;gap:8px}
-#pick .hd b{font:700 17px var(--disp);flex:1}
-#pick .hd button{min-height:36px;font-size:13px;padding:0 12px}
-#pick .chips{display:flex;gap:6px;flex-wrap:wrap}
-#pick .chips span{background:var(--panel);border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;border:2px solid}
-#q{min-height:46px;padding-left:40px;background:#061321 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2394afc5' stroke-width='2.2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") no-repeat 13px 50%}
-#opts{flex:1;overflow:auto;border-radius:14px;background:var(--panel);border:1px solid var(--line);min-height:0}
-#opts button{display:flex;align-items:center;gap:10px;width:100%;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid #ffffff0d;min-height:52px;padding:0 14px;text-align:left;font:600 16px Inter,sans-serif}
-#opts button:active,#opts button.on{background:#ffffff14}
-#opts .cd{width:12px;height:12px;border-radius:3px;flex:none}
+#cTop button{min-height:36px;font-size:13px;padding:0 11px}
+/* assistente: uma etapa por tela, cor da fase em --pc */
+#wiz{flex:1;display:flex;flex-direction:column;padding:18px 18px 20px;gap:12px;min-height:0;--pc:#94afc5;
+  background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--pc) 30%,transparent),transparent 70%),var(--bg);overflow:auto}
+#wiz.reforco{--pc:#2ecc71}#wiz.ataque{--pc:#ff4f4f}#wiz.mover{--pc:#3d8bff}#wiz.ok{--pc:#2ecc71}#wiz.wait{--pc:#7f93a6}
+#wiz .kick{font:700 13px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--pc)}
+#wiz h1{font:700 clamp(28px,8vw,36px)/1.08 var(--disp);margin:0}
+#wiz .sub{color:#c8d6e2;font-size:16px;margin:0}
+#wiz .grow{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#wiz .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+#wiz .num{font:700 84px/1 var(--disp);color:var(--pc)}
+#wiz .foot{display:flex;flex-direction:column;gap:10px}
+#wiz .foot .row{display:flex;gap:10px}#wiz .foot .row>*{flex:1}
+#wiz .go{min-height:66px;font-size:21px;border-radius:16px;background:var(--pc);color:#08121b}
+#wiz .go{display:flex;align-items:center;justify-content:center;gap:12px}
+#wiz .go .die{width:34px;padding:5px;border-radius:8px;margin:0;box-shadow:0 0 0 2px #fff8}
+#wiz.ataque .go,#wiz.mover .go{color:#fff}
+#wiz .sec{min-height:52px;font-size:16px;background:#ffffff12;box-shadow:none;border:1px solid #ffffff1f}
+#wiz .link{min-height:44px;background:none;box-shadow:none;color:var(--mute);font-size:15px;text-decoration:underline}
+#wiz .chip{display:inline-block;padding:6px 12px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;font-size:14px;margin:0 6px 6px 0}
+#wiz .vs{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+#wiz .vs div{flex:1;background:#00000040;border-radius:16px;padding:14px 8px;border:2px solid}
+#wiz .vs b{display:block;font:700 44px/1 var(--disp)}
+#wiz .vs span{font:700 16px var(--disp)}
+#wiz .vs i{font-style:normal;font:700 24px var(--disp);color:var(--mute)}
+#q{min-height:52px;font-size:17px;padding-left:44px;background:#061321 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2394afc5' stroke-width='2.2'%3E%3Ccircle cx='9' cy='9' r='6.5'/%3E%3Cpath d='M14 14 19 19'/%3E%3C/svg%3E") no-repeat 14px 50%}
+#opts{flex:1;overflow:auto;border-radius:16px;background:#00000038;border:1px solid #ffffff18;min-height:120px}
+#opts button{display:flex;align-items:center;gap:12px;width:100%;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid #ffffff10;min-height:62px;padding:0 16px;text-align:left;font:700 19px var(--disp)}
+#opts button:active{background:#ffffff1a}
+#opts .cd{width:6px;align-self:stretch;margin:12px 0;border-radius:3px;flex:none}
 #opts .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#opts .in{color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
-#opts .ow{width:10px;height:10px;border-radius:50%;flex:none}
-#opts .empty{padding:18px;color:var(--mute);text-align:center;font-size:14px}
-#cPanel{padding:10px 12px 14px;background:var(--panel);border-top:1px solid var(--line);overflow:auto;flex:0 1 auto;max-height:56vh;border-radius:18px 18px 0 0}
-#cPanel h2{font:700 21px/1.15 var(--disp);margin:2px 0 4px}
-#cPanel p{margin:0 0 10px;color:var(--mute);font-size:14.5px}
-#cPanel .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-#cPanel .row button{flex:1 1 28%}
-#cPanel .big{width:100%;min-height:56px;font-size:19px;margin-top:4px}
-button .die{width:26px;padding:4px;border-radius:7px;display:inline-grid;vertical-align:middle;margin-left:6px;box-shadow:0 0 0 2px #fff6}
-.step{display:flex;align-items:center;gap:12px;justify-content:center;margin:6px 0 10px}
-.step button{width:56px;font-size:24px}
-.step b{font:700 34px var(--disp);min-width:2.2ch;text-align:center}
-.step small{color:var(--mute)}
-.banner{background:#ffc83d1f;border:1px solid #ffc83d66;color:#ffe6a3;border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 8px}
-.banner.red{background:#ff4f4f1f;border-color:#ff4f4f77;color:#ffc4c4}
-.hand{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px}
-.card{flex:none;width:78px;height:106px;border-radius:12px;background:linear-gradient(160deg,#f6f1e3,#e3dccb);color:#1d2a36;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:600 11.5px Inter,sans-serif;text-align:center;padding:8px 4px;border:3px solid transparent;cursor:pointer;box-shadow:0 4px 12px #0006;transition:transform .15s}
-.card .s{font-size:34px;line-height:1}
+#opts .in{font:600 14px Inter,sans-serif;color:#c8d6e2;white-space:nowrap;display:flex;align-items:center;gap:6px}
+#opts .tr{font:700 18px var(--disp);min-width:40px;height:34px;border-radius:999px;display:grid;place-items:center;padding:0 10px;background:#ffffff14}
+#opts .empty{padding:22px;color:var(--mute);text-align:center;font-size:15px}
+.step{display:flex;align-items:center;gap:18px;justify-content:center}
+.step button{width:72px;height:72px;font-size:34px;border-radius:50%;background:#ffffff14;box-shadow:none;border:1px solid #ffffff22}
+.step b{font:700 76px/1 var(--disp);min-width:2ch;text-align:center;color:var(--pc)}
+.hand{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 10px;justify-content:safe center}
+.card{flex:none;width:92px;height:126px;border-radius:14px;background:linear-gradient(160deg,#f6f1e3,#e3dccb);color:#1d2a36;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:600 12px Inter,sans-serif;text-align:center;padding:10px 5px;border:4px solid transparent;cursor:pointer;box-shadow:0 4px 12px #0006;transition:transform .15s}
+.card .s{font-size:40px;line-height:1}
 .card .k{font:700 10px var(--disp);color:#6b7785;letter-spacing:.06em}
-.card.sel{border-color:var(--acc);transform:translateY(-6px)}
-.lobbyP{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
-.lobbyP span{padding:5px 12px;border-radius:999px;font-weight:700;color:#111}
+.card.sel{border-color:var(--acc);transform:translateY(-8px)}
+.lobbyP{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.lobbyP span{padding:8px 16px;border-radius:999px;font:700 18px var(--disp);color:#111}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid #ffffff22;border-top-color:var(--pc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 #sheet{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;z-index:9}
 #sheet .box{background:var(--panel);width:100%;border-radius:22px 22px 0 0;padding:20px 18px 26px;border-top:4px solid var(--me)}
 #sheet h2{font:700 22px var(--disp);margin:0 0 10px}
-#sheet .obj{font-size:18px;line-height:1.4;margin:0 0 16px}
+#sheet .obj{font-size:19px;line-height:1.4;margin:0 0 16px}
 #sheet button{width:100%}
 #defend{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#5a0f14ee,#140306f5);display:grid;place-items:center;padding:20px;z-index:10}
 #defend .box{text-align:center;width:min(100%,380px)}
@@ -192,20 +194,15 @@ button .die{width:26px;padding:4px;border-radius:7px;display:inline-grid;vertica
 #defend h2{font:700 28px var(--disp);margin:0 0 6px}
 #defend p{color:#ffd9d9;margin:0 0 6px}
 #defend button{width:100%;min-height:70px;font-size:22px;margin-top:16px}
-#res{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:#04101cf2;border-radius:18px;padding:14px 18px;text-align:center;z-index:8;width:min(94vw,360px);border:1px solid #ffffff22;box-shadow:0 10px 40px #000a}
-#res .dice{margin:6px 0}
-#res .r{font-size:14px;margin-top:6px}
-#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#04101cf2;padding:11px 18px;border-radius:14px;font-size:14px;z-index:11;border:1px solid #ffffff22;max-width:92vw;text-align:center}
+#res{position:fixed;inset:0;background:#04101cf0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;z-index:8;padding:20px}
+#res b{font:700 32px var(--disp)}
+#res .die{width:64px;padding:10px;border-radius:14px}
+#res .r{font-size:16px;color:#c8d6e2}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#04101cf2;padding:11px 18px;border-radius:14px;font-size:15px;z-index:11;border:1px solid #ffffff22;max-width:92vw;text-align:center}
 </style>
 <div id="ctl" class="hide">
   <div id="cTop"><span class="nm" id="cName"></span><span class="inf" id="cInfo">Conectando…</span><button id="bObj" class="ghost hide">Objetivo</button><button class="fsBtn ghost">Tela cheia</button></div>
-  <div id="cSteps" class="hide"><span>Reforço</span><span>Ataque</span><span>Remanejar</span></div>
-  <div id="pick" class="off">
-    <div class="wait"><div><b id="wT">Aguarde</b><span id="wS">A seleção de territórios fica ativa na sua vez</span></div></div>
-    <div class="live"><div class="hd"><b id="pT"></b><button class="ghost" id="pBack">Voltar</button></div><div class="chips" id="pC"></div>
-      <input id="q" type="search" placeholder="Pesquisar território" autocomplete="off" enterkeyhint="search"><div id="opts" role="listbox"></div></div>
-  </div>
-  <div id="cPanel"></div>
+  <div id="wiz"></div>
   <div id="sheet" class="hide"></div>
   <div id="defend" class="hide"></div>
   <div id="res" class="hide"></div>
@@ -437,8 +434,8 @@ async function startHost() {
     g.lineWidth = .35; g.strokeStyle = '#ffffffee'; g.stroke(M.land);
     g.restore();
     // nomes dos territórios em etiquetas, posicionadas sem colidir com marcadores e outras etiquetas
-    g.font = `700 ${s * 1.35}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const R = s * 1.3, h = s * 1.85;
+    g.font = `700 ${s * 1.85}px 'Chakra Petch',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const R = s * 1.75, h = s * 2.5;
     const badges = M.terr.map(T => { const [x, y] = toS(T.lx, T.ly + .4); return [x - R * 1.2, y - R * 1.2, x + R * 1.2, y + R * 1.2]; });
     const hit = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
     const placed = [];
@@ -461,7 +458,7 @@ async function startHost() {
   }
   const shownTroops = new Array(NT).fill(0), pop = new Array(NT).fill(0);
   function drawBadges(now) {
-    const s = fit.s, R = s * 1.3;
+    const s = fit.s, R = s * 1.75;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     M.terr.forEach((T, t) => {
       const [x, y] = toS(T.lx, T.ly + .4), tr = G.troops[t];
@@ -750,7 +747,7 @@ async function startHost() {
     G.battle = { id: ++bid, from: P.from, to: P.to, ar, dr, lossA, lossD, took, atk: G.turn, def };
     if (took) {
       G.owner[P.to] = G.turn; G.troops[P.to] = 0; G.conquered = true;
-      G.occupy = { from: P.from, to: P.to, min: 1, max: Math.max(1, Math.min(P.a, G.troops[P.from] - 1)) };
+      G.occupy = { from: P.from, to: P.to, min: 1, max: Math.max(1, Math.min(3, G.troops[P.from] - 1)) };
       G.msg = `${G.players[G.turn].name} conquistou ${M.terr[P.to].name}!`;
       if (!G.owner.includes(def)) eliminate(def, G.turn);
     } else G.msg = `${M.terr[P.to].name} resistiu ao ataque`;
@@ -847,7 +844,7 @@ async function startHost() {
       case 'occupy': {
         const O = G.occupy; if (!O) return;
         const n = Math.max(O.min, Math.min(O.max, d.n | 0));
-        G.troops[O.from] -= n; G.troops[O.to] = n; G.movedIn[O.to] += n; G.occupy = null;   // quem ocupou já se deslocou neste turno
+        G.troops[O.from] -= n; G.troops[O.to] = n; G.movedIn[O.to] += n; G.occupy = null; G.sel = null;   // quem ocupou já se deslocou neste turno
         break;
       }
       case 'toMove': if (G.phase === 'ataque' && !G.pending && !G.occupy) { G.phase = 'mover'; G.sel = null; } break;
@@ -929,192 +926,211 @@ async function startPlayer(code, name) {
   let cid = store.get('cid'); if (!cid) { cid = Math.random().toString(36).slice(2, 10); store.set('cid', cid); }
   store.set('name', name);
   $('cName').textContent = name;
-  const M = buildWorld(), P = $('cPanel');
-  let S = null, hand = [], obj = '', me = -1, host = null, sel = [null, null], selKey = '', pick = [], qty = 1, lastBattle = 0, resT = 0, objSeen = '';
+  const M = buildWorld(), T = M.terr, wiz = $('wiz');
+  let S = null, hand = [], obj = '', me = -1, host = null, sel = [null, null], pick = [], qty = 1, lastBattle = 0, resT = 0, objSeen = '';
+  const ui = { place: null, trade: false };   // estado local do assistente
+  let lastKey = '', curOpts = null, qv = '';
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hide'), 2600); };
   const send = d => sendAct?.(d, host || undefined);
   const myTurn = () => S && me >= 0 && S.turn === me && S.phase !== 'lobby' && S.phase !== 'fim';
-  const T = M.terr;
+  const norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const mine = t => S.owner[t] === me;
+  const pool = t => (S.general ?? S.toPlace) + ((S.contPool || [])[T[t].cont] || 0);
+  const free = t => S.troops[t] - 1 - (S.movedIn[t] || 0);
+  const foes = t => T[t].adj.filter(x => !mine(x));
+  const friends = t => T[t].adj.filter(mine);
 
-  function showObj() {
+  function showSheet(title, body) {
     const sh = $('sheet');
-    sh.innerHTML = `<div class="box"><h2>Seu objetivo secreto</h2><p class="obj">${esc(obj || 'Aguardando o início da partida.')}</p><button class="main" id="bOk">Entendi</button></div>`;
+    sh.innerHTML = `<div class="box"><h2>${title}</h2>${body}<button class="main" id="bOk">Fechar</button></div>`;
     sh.classList.remove('hide'); $('bOk').onclick = () => sh.classList.add('hide');
   }
+  const showObj = () => showSheet('Seu objetivo secreto', `<p class="obj">${esc(obj || 'Aguardando o início da partida.')}</p>`);
+  const cardsHTML = (sel) => `<div class="hand">${hand.map((c, i) => `<div class="card ${sel && pick.includes(i) ? 'sel' : ''}" ${sel ? `data-a="card" data-v="${i}"` : ''}>
+      <span class="k">${c.s === 3 ? 'CORINGA' : 'CARTA'}</span><span class="s">${SYM[c.s]}</span><span>${c.t >= 0 ? esc(T[c.t].name) : '—'}</span></div>`).join('')}</div>`;
+  const showCards = () => showSheet('Suas cartas', hand.length ? cardsHTML(false) + '<p style="color:#94afc5;font-size:14px">Troque 3 iguais, 3 diferentes ou com coringa no início da sua vez.</p>' : '<p class="obj">Você ainda não tem cartas. Conquiste pelo menos um território no turno para ganhar uma.</p>');
   $('bObj').onclick = showObj;
 
-  /* seletor pesquisável de territórios */
-  const norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const q = $('q'), opts = $('opts');
-  let optKey = '', curOpts = null;
-  function choose(t) {
-    const o = curOpts; if (!o) return;
-    const a = o.step === 'a' ? t : sel[0], b = o.step === 'b' ? t : null;
-    sel = [a, b]; q.value = ''; send({ type: 'sel', a, b }); navigator.vibrate?.(15); render();
-  }
-  opts.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) choose(+b.dataset.t); });
-  q.addEventListener('input', () => drawOpts());
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = opts.querySelector('[data-t]'); if (f) { choose(+f.dataset.t); q.blur(); } } });
-  $('pBack').onclick = () => { const a = sel[1] != null ? sel[0] : null; sel = [a, null]; send(a == null ? { type: 'clear' } : { type: 'sel', a, b: null }); render(); };
-  function options() {
-    if (!myTurn() || S.pending || S.occupy || !S.players[me].alive) return null;
-    const mine = t => S.owner[t] === me, all = T.map((x, t) => t), nb = t => T[t].adj;
-    const pool = t => (S.general ?? S.toPlace) + ((S.contPool || [])[T[t].cont] || 0);
-    const own = t => `${S.troops[t]} exérc.`;
-    if (S.phase === 'reforco') {
-      if (!S.toPlace) return null;
-      return { step: 'a', title: sel[0] == null ? 'Onde colocar exércitos?' : 'Trocar território', items: all.filter(t => mine(t) && pool(t) > 0), info: own };
-    }
-    if (S.phase === 'ataque') {
-      const foes = t => nb(t).filter(x => !mine(x));
-      if (sel[0] == null) return { step: 'a', title: 'Atacar a partir de…', items: all.filter(t => mine(t) && S.troops[t] >= 2 && foes(t).length), info: t => `${S.troops[t]} exérc. · ${foes(t).length} alvo${foes(t).length > 1 ? 's' : ''}` };
-      return { step: 'b', title: sel[1] == null ? 'Escolha o alvo' : 'Trocar alvo', items: foes(sel[0]), info: t => `${S.troops[t]} exérc.`, owner: true };
-    }
-    if (S.phase === 'mover') {
-      const free = t => S.troops[t] - 1 - (S.movedIn[t] || 0), friends = t => nb(t).filter(mine);
-      if (sel[0] == null) return { step: 'a', title: 'Remanejar a partir de…', items: all.filter(t => mine(t) && free(t) > 0 && friends(t).length), info: t => `${free(t)} livre${free(t) > 1 ? 's' : ''}` };
-      return { step: 'b', title: sel[1] == null ? 'Mover para…' : 'Trocar destino', items: friends(sel[0]), info: own };
-    }
-    return null;
+  /* lista pesquisável */
+  function listHTML(o) {
+    curOpts = o;
+    return `<input id="q" type="search" placeholder="Pesquisar território" autocomplete="off" enterkeyhint="search"><div id="opts" role="listbox"></div>`;
   }
   function drawOpts() {
-    const o = curOpts; if (!o) return;
-    const k = norm(q.value.trim());
+    const o = curOpts, box = $('opts'); if (!o || !box) return;
+    const k = norm(($('q')?.value || '').trim());
     const list = o.items.filter(t => !k || norm(T[t].name).includes(k) || norm(M.conts[T[t].cont].name).includes(k))
       .sort((a, b) => T[a].name.localeCompare(T[b].name, 'pt'));
-    opts.innerHTML = list.length ? list.map(t => `<button data-t="${t}" class="${sel.includes(t) ? 'on' : ''}" role="option">
-        <span class="cd" style="background:${CONT_FILL[T[t].cont]}"></span><span class="nm">${esc(T[t].name)}</span>
-        ${o.owner ? `<span class="ow" style="background:${S.players[S.owner[t]].color}"></span>` : ''}<span class="in">${esc(o.info(t))}</span></button>`).join('')
-      : `<div class="empty">${o.items.length ? 'Nenhum território com esse nome' : 'Nenhum território disponível para esta ação'}</div>`;
+    box.innerHTML = list.length ? list.map(t => `<button data-t="${t}" role="option"><span class="cd" style="background:${CONT_FILL[T[t].cont]}"></span>
+        <span class="nm">${esc(T[t].name)}</span><span class="in">${o.info ? esc(o.info(t)) : ''}</span>
+        <span class="tr" style="${o.owner ? `background:${S.players[S.owner[t]].color};color:#111` : ''}">${S.troops[t]}</span></button>`).join('')
+      : `<div class="empty">${o.items.length ? 'Nenhum território com esse nome' : 'Nenhum território disponível'}</div>`;
   }
+  wiz.addEventListener('input', e => { if (e.target.id === 'q') { qv = e.target.value; drawOpts(); } });
+  wiz.addEventListener('keydown', e => { if (e.target.id === 'q' && e.key === 'Enter') { const f = $('opts')?.querySelector('[data-t]'); if (f) { e.target.blur(); f.click(); } } });
 
-  P.addEventListener('click', e => {
+  /* ações */
+  function setSel(a, b) { sel = [a, b]; qty = 1; qv = ''; send(a == null ? { type: 'clear' } : { type: 'sel', a, b }); }
+  wiz.addEventListener('click', e => {
+    const tb = e.target.closest('[data-t]');
+    if (tb) {
+      const t = +tb.dataset.t, o = curOpts; navigator.vibrate?.(15);
+      if (o.kind === 'place') { ui.place = t; setSel(t, null); qty = pool(t); }
+      else if (o.kind === 'a') setSel(t, null);
+      else if (o.kind === 'b') { setSel(sel[0], t); if (S.phase === 'mover') qty = Math.max(1, free(sel[0])); }
+      return render(true);
+    }
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     const a = b.dataset.a, v = +b.dataset.v;
-    if (a === 'place') send({ type: 'place', t: sel[0], n: v === 0 ? 999 : v });
-    else if (a === 'qty') { qty = Math.max(1, qty + v); render(); }
-    else if (a === 'attack') send({ type: 'attack', from: sel[0], to: sel[1], dice: v });
-    else if (a === 'occupy') { send({ type: 'occupy', n: qty }); qty = 1; }
-    else if (a === 'move') { send({ type: 'move', from: sel[0], to: sel[1], n: qty }); qty = 1; }
-    else if (a === 'card') { pick = pick.includes(v) ? pick.filter(x => x !== v) : [...pick, v].slice(-3); render(); }
-    else if (a === 'auto') { pick = findSet(hand) || []; render(); }
-    else if (a === 'trade') { send({ type: 'trade', idx: pick }); pick = []; navigator.vibrate?.(40); }
-    else if (a === 'start') send({ type: 'start' });
-    else if (a === 'hello') hello();
-    else if (a === 'obj') showObj();
-    else send({ type: a });
+    if (a === 'qty') { qty += v; return render(true); }
+    if (a === 'place') { send({ type: 'place', t: ui.place, n: qty }); ui.place = null; setSel(null, null); navigator.vibrate?.(30); return; }
+    if (a === 'back') { if (S.phase === 'reforco') { ui.place = null; setSel(null, null); } else if (sel[1] != null) setSel(sel[0], null); else setSel(null, null); return render(true); }
+    if (a === 'attack') { send({ type: 'attack', from: sel[0], to: sel[1], dice: v }); navigator.vibrate?.(40); return; }
+    if (a === 'occupy') { send({ type: 'occupy', n: qty }); qty = 1; sel = [null, null]; return; }
+    if (a === 'move') { send({ type: 'move', from: sel[0], to: sel[1], n: qty }); setSel(null, null); return; }
+    if (a === 'card') { pick = pick.includes(v) ? pick.filter(x => x !== v) : [...pick, v].slice(-3); return render(true); }
+    if (a === 'auto') { pick = findSet(hand) || []; return render(true); }
+    if (a === 'trade') { send({ type: 'trade', idx: pick }); pick = []; ui.trade = false; navigator.vibrate?.(40); return; }
+    if (a === 'openTrade') { ui.trade = true; pick = findSet(hand) || []; return render(true); }
+    if (a === 'closeTrade') { ui.trade = false; return render(true); }
+    if (a === 'obj') return showObj();
+    if (a === 'cards') return showCards();
+    if (a === 'hello') return hello();
+    if (a === 'toMove' || a === 'toAttack' || a === 'endTurn' || a === 'start') { setSel(null, null); send({ type: a }); return; }
   });
 
-  function handHTML(canTrade) {
-    if (!hand.length) return '<p>Sem cartas. Conquiste pelo menos um território no turno para ganhar uma.</p>';
-    const set = findSet(hand), ok = validSet(pick.map(i => hand[i]));
-    let h = '';
-    if (canTrade && set) h += `<div class="banner">Você tem uma trinca! Troque por <b>+${TRADE(S.trades)}</b> exércitos.</div>`;
-    if (hand.length >= 5) h += `<div class="banner red">Com 5 cartas a troca é obrigatória antes de atacar.</div>`;
-    h += `<div class="hand">${hand.map((c, i) => `<div class="card ${pick.includes(i) ? 'sel' : ''}" data-a="card" data-v="${i}">
-      <span class="k">${c.s === 3 ? 'CORINGA' : 'CARTA'}</span><span class="s">${SYM[c.s]}</span><span>${c.t >= 0 ? esc(T[c.t].name) : '—'}</span></div>`).join('')}</div>`;
-    if (canTrade) h += `<div class="row"><button data-a="auto" ${set ? '' : 'disabled'}>Escolher trinca</button><button class="main" data-a="trade" ${ok ? '' : 'disabled'}>Trocar (+${TRADE(S.trades)})</button></div>
-      <p style="font-size:13px">Vale trocar 3 símbolos iguais, 3 diferentes ou qualquer trinca com coringa. Cartas de territórios seus dão +2 exércitos ali.</p>`;
-    return h;
-  }
-  const chip = (t, col) => `<span style="border-color:${col}">${esc(T[t].name)} (${S.troops[t]})</span>`;
-  function render() {
+  /* telas do assistente */
+  const scr = (cls, key, html) => ({ cls, key, html });
+  function screen() {
     if (!S) {
       const n = netStatus();
-      const hint = n.ok === 0 ? 'Não consegui falar com os servidores de sinalização. Confira a internet.'
-        : n.peers === 0 ? 'Procurando o mapa… confira o código. Se não conectar em 4G/5G, teste todos na mesma Wi-Fi.'
-        : 'Ligado. Aguardando o mapa responder…';
-      P.innerHTML = `<h2>Procurando a mesa…</h2><p>${hint}</p><p style="font-size:12px">${netText()}</p><button class="big" data-a="hello">Tentar de novo</button>`;
-      return;
+      return scr('wait', 'conn' + n.ok + n.peers, `<div class="center"><div class="spin"></div><h1>Procurando a mesa…</h1>
+        <p class="sub">${n.ok === 0 ? 'Sem contato com os servidores. Confira a internet.' : 'Confira o código. Se não conectar no 4G/5G, teste todos na mesma Wi-Fi.'}</p>
+        <p class="sub" style="font-size:12px;opacity:.7">${netText()}</p></div><div class="foot"><button class="sec" data-a="hello">Tentar de novo</button></div>`);
     }
-    if (me < 0) { P.innerHTML = '<h2>Partida já começou</h2><p>Só quem entrou na sala de espera pode jogar.</p>'; return; }
+    if (me < 0) return scr('wait', 'late', `<div class="center"><h1>Partida já começou</h1><p class="sub">Só quem entrou na sala de espera pode jogar.</p></div>`);
     const my = S.players[me], cur = S.players[S.turn];
-    document.documentElement.style.setProperty('--me', my.color);
-    const ownedN = S.owner.filter(o => o === me).length;
-    $('cInfo').textContent = S.phase === 'lobby' ? `Mesa ${code}` : `${ownedN} terr. · ${hand.length} cartas`;
-    $('bObj').classList.toggle('hide', !obj);
-    const steps = $('cSteps'), ph = ['reforco', 'ataque', 'mover'];
-    steps.classList.toggle('hide', !myTurn());
-    [...steps.children].forEach((el, i) => { el.className = ph[i] === S.phase ? 'on' : ph.indexOf(S.phase) > i ? 'done' : ''; });
-    let h = '';
-    if (S.phase === 'lobby') {
-      h = `<h2>Sala de espera</h2><div class="lobbyP">${S.players.map(p => `<span style="background:${p.color}">${esc(p.name)}</span>`).join('')}</div>
-        ${me === 0 ? `<button class="big main" data-a="start" ${S.players.length < 2 ? 'disabled' : ''}>Começar partida</button>` : '<p>Aguardando o primeiro jogador começar.</p>'}`;
-    } else if (S.phase === 'fim') {
-      h = `<h2>${S.winner === me ? 'Você venceu!' : esc(S.players[S.winner].name) + ' venceu'}</h2><p>Objetivo: ${esc(S.winObj)}</p>`;
-    } else if (!my.alive) {
-      h = '<h2>Você foi eliminado</h2><p>Acompanhe o resto da partida no mapa.</p>';
-    } else if (!myTurn()) {
-      h = `<h2 style="color:${cur.color}">Vez de ${esc(cur.name)}</h2><p>${PHASE[S.phase]}${S.msg ? ' · ' + esc(S.msg) : ''}</p>
-        <button class="ghost big" data-a="obj">Ver meu objetivo</button><h2 style="margin-top:12px;font-size:18px">Suas cartas</h2>${handHTML(false)}`;
-    } else if (S.phase === 'reforco') {
-      h = `<h2>Coloque ${S.toPlace} exército${S.toPlace === 1 ? '' : 's'}</h2>`;
-      const cp = (S.contPool || []).map((v, k) => v ? `<b>${v}</b> só na ${esc(M.conts[k].name)}` : '').filter(Boolean);
-      if (cp.length && S.toPlace) h += `<div class="banner">Bônus de continente: ${cp.join(', ')}.</div>`;
-      if (S.firstRound) h += `<div class="banner">Primeira rodada: só distribuição de exércitos, sem ataques.</div>`;
-      const here = sel[0] == null ? 0 : (S.general ?? S.toPlace) + ((S.contPool || [])[M.terr[sel[0]].cont] || 0);
+    if (S.phase === 'lobby') return scr('ok', 'lobby' + S.players.map(p => p.name).join(), `<div class="center"><div class="kick">Sala de espera</div><h1>Mesa ${esc(code)}</h1>
+      <div class="lobbyP">${S.players.map(p => `<span style="background:${p.color}">${esc(p.name)}</span>`).join('')}</div>
+      <p class="sub">${me === 0 ? 'Quando todos entrarem, comece a partida.' : 'Aguardando o primeiro jogador começar.'}</p></div>
+      ${me === 0 ? `<div class="foot"><button class="go" data-a="start" ${S.players.length < 2 ? 'disabled' : ''}>Começar partida</button></div>` : ''}`);
+    if (S.phase === 'fim') return scr(S.winner === me ? 'ok' : 'wait', 'fim', `<div class="center"><div class="kick">Fim de jogo</div>
+      <h1>${S.winner === me ? 'Você venceu!' : esc(S.players[S.winner].name) + ' venceu'}</h1><p class="sub">Objetivo: ${esc(S.winObj)}</p></div>`);
+    if (!my.alive) return scr('wait', 'dead', `<div class="center"><h1>Você foi eliminado</h1><p class="sub">Acompanhe o resto da partida no mapa.</p></div>`);
+    if (!myTurn()) return scr('wait', 'idle' + S.turn + S.phase + hand.length + S.msg, `<div class="center"><div class="kick">Aguarde</div>
+      <h1>Vez de <span style="color:${cur.color}">${esc(cur.name)}</span></h1><p class="sub">${esc(PHASE[S.phase])}${S.msg ? ' · ' + esc(S.msg) : ''}</p></div>
+      <div class="foot"><div class="row"><button class="sec" data-a="obj">Meu objetivo</button><button class="sec" data-a="cards">Cartas (${hand.length})</button></div></div>`);
+
+    /* ---------- reforço ---------- */
+    if (S.phase === 'reforco') {
+      const set = findSet(hand);
+      if (hand.length >= 5 || ui.trade) {
+        const ok = validSet(pick.map(i => hand[i]));
+        return scr('reforco', 'trade' + pick.join() + hand.length + S.trades, `<div class="kick">Reforço · cartas</div>
+          <h1>${hand.length >= 5 ? 'Troca obrigatória' : 'Trocar cartas'}</h1>
+          <p class="sub">${hand.length >= 5 ? 'Com 5 cartas você precisa trocar antes de continuar.' : `Troque 3 cartas por <b>+${TRADE(S.trades)}</b> exércitos.`} Vale 3 iguais, 3 diferentes ou com coringa.</p>
+          <div class="center">${cardsHTML(true)}</div>
+          <div class="foot"><button class="go" data-a="trade" ${ok ? '' : 'disabled'}>Trocar por +${TRADE(S.trades)}</button>
+            <div class="row"><button class="sec" data-a="auto" ${set ? '' : 'disabled'}>Escolher trinca</button>${hand.length >= 5 ? '' : '<button class="sec" data-a="closeTrade">Agora não</button>'}</div></div>`);
+      }
+      if (S.toPlace > 0 && ui.place != null && mine(ui.place) && pool(ui.place) > 0) {
+        const t = ui.place, max = pool(t); qty = Math.max(1, Math.min(max, qty));
+        return scr('reforco', 'place' + t + qty + max + S.troops[t], `<div class="kick">Reforço</div><h1>${esc(T[t].name)}</h1>
+          <p class="sub">Tem ${S.troops[t]} exército${S.troops[t] > 1 ? 's' : ''}. Quantos colocar aqui?</p>
+          <div class="center"><div class="step"><button data-a="qty" data-v="-1" ${qty <= 1 ? 'disabled' : ''}>−</button><b>${qty}</b><button data-a="qty" data-v="1" ${qty >= max ? 'disabled' : ''}>+</button></div>
+          <p class="sub">até ${max} aqui · ${S.toPlace} no total</p></div>
+          <div class="foot"><button class="go" data-a="place">Colocar ${qty}</button><button class="link" data-a="back">Escolher outro território</button></div>`);
+      }
       if (S.toPlace > 0) {
-        h += sel[0] == null ? '<p>Escolha um território seu na lista acima.</p>'
-          : `<p>Em <b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]})</p>
-             <div class="row"><button data-a="place" data-v="1">+1</button><button data-a="place" data-v="5" ${here < 5 ? 'disabled' : ''}>+5</button><button class="main" data-a="place" data-v="0" ${here ? '' : 'disabled'}>Todos (${here})</button></div>`;
-      } else h += S.firstRound ? `<button class="big main" data-a="endTurn" ${hand.length >= 5 ? 'disabled' : ''}>Encerrar turno</button>`
-        : `<button class="big main" data-a="toAttack" ${hand.length >= 5 ? 'disabled' : ''}>Ir para o ataque</button>`;
-      h += `<h2 style="margin-top:12px;font-size:18px">Cartas</h2>${handHTML(true)}`;
-    } else if (S.phase === 'ataque') {
+        ui.place = null;
+        const items = T.map((x, t) => t).filter(t => mine(t) && pool(t) > 0);
+        const cp = (S.contPool || []).map((v, k) => v ? `<span class="chip">${v} só na ${esc(M.conts[k].name)}</span>` : '').join('');
+        return scr('reforco', 'rlist' + S.toPlace + items.map(t => S.troops[t]).join() + !!set, `<div class="kick">Reforço${S.firstRound ? ' · 1ª rodada' : ''}</div>
+          <h1>Coloque ${S.toPlace} exército${S.toPlace > 1 ? 's' : ''}</h1>${cp ? `<div>${cp}</div>` : ''}
+          ${set ? `<button class="sec" data-a="openTrade" style="border-color:#ffc83d;color:#ffe08a">Você tem uma trinca · trocar por +${TRADE(S.trades)}</button>` : ''}
+          <div class="grow">${listHTML({ kind: 'place', items })}</div>`);
+      }
+      return scr('ok', 'rdone' + S.firstRound, `<div class="center"><div class="kick">Reforço concluído</div><div class="num">✓</div>
+        <h1>Exércitos posicionados</h1><p class="sub">${S.firstRound ? 'Na primeira rodada não há ataques.' : 'Hora de atacar.'}</p></div>
+        <div class="foot">${S.firstRound ? '<button class="go" data-a="endTurn">Encerrar turno</button>' : '<button class="go" data-a="toAttack" style="background:#ff4f4f;color:#fff">Ir para o ataque</button><button class="link" data-a="endTurn">Encerrar turno sem atacar</button>'}</div>`);
+    }
+
+    /* ---------- ataque ---------- */
+    if (S.phase === 'ataque') {
+      if (S.pending) return scr('ataque', 'pend', `<div class="center"><div class="spin"></div><div class="kick">Ataque lançado</div>
+        <h1>${esc(T[S.pending.from].name)} → ${esc(T[S.pending.to].name)}</h1><p class="sub">${esc(S.players[S.owner[S.pending.to]].name)} está rolando a defesa…</p></div>`);
       if (S.occupy) {
-        const O = S.occupy; qty = Math.max(O.min, Math.min(O.max, qty));
-        h = `<h2>Conquistou ${esc(T[O.to].name)}!</h2><p>Quantos exércitos mover para lá?</p>
-          <div class="step"><button data-a="qty" data-v="-1">−</button><b>${qty}</b><button data-a="qty" data-v="1">+</button></div>
-          <p style="text-align:center;font-size:13px">mínimo ${O.min} · máximo ${O.max} (os dados usados no ataque)</p><button class="big main" data-a="occupy">Ocupar</button>`;
-      } else if (S.pending) {
-        h = `<h2>Mísseis prontos…</h2><p>${esc(S.players[S.owner[S.pending.to]].name)} está rolando a defesa.</p>`;
-      } else {
-        h = '<h2>Ataque</h2>';
-        if (sel[0] == null) h += '<p>Escolha na lista de onde atacar. Só aparecem territórios com 2+ exércitos e vizinhos inimigos.</p>';
-        else if (sel[1] == null) h += `<p>Agora escolha o alvo: só aparecem os vizinhos inimigos de <b>${esc(T[sel[0]].name)}</b>.</p>`;
-        else {
-          const max = Math.min(3, S.troops[sel[0]] - 1);
-          h += `<p><b>${esc(T[sel[0]].name)}</b> (${S.troops[sel[0]]}) ⟶ <b>${esc(T[sel[1]].name)}</b> (${S.troops[sel[1]]})</p>
-            <div class="row">${[1, 2, 3].map(n => `<button class="red" data-a="attack" data-v="${n}" ${n > max ? 'disabled' : ''}>${n}${dieHTML(n, 'a')}</button>`).join('')}</div>`;
-        }
-        h += `<div class="row">${sel[0] != null ? '<button class="ghost" data-a="clear">Limpar</button>' : ''}<button data-a="toMove">Remanejar</button><button data-a="endTurn">Encerrar turno</button></div>`;
+        const O = S.occupy; qty = Math.max(O.min, Math.min(O.max, qty === 1 && !ui.occ ? O.max : qty)); ui.occ = true;
+        return scr('ok', 'occ' + qty + O.max, `<div class="kick">Território conquistado</div><h1>${esc(T[O.to].name)} é seu!</h1>
+          <p class="sub">Quantos exércitos mover de ${esc(T[O.from].name)}? Pelo menos 1 fica lá.</p>
+          <div class="center"><div class="step"><button data-a="qty" data-v="-1" ${qty <= O.min ? 'disabled' : ''}>−</button><b>${qty}</b><button data-a="qty" data-v="1" ${qty >= O.max ? 'disabled' : ''}>+</button></div>
+          <p class="sub">de ${O.min} a ${O.max}</p></div><div class="foot"><button class="go" data-a="occupy">Mover ${qty}</button></div>`);
       }
-    } else if (S.phase === 'mover') {
-      h = '<h2>Remanejar exércitos</h2>';
-      if (sel[0] == null) h += '<p>Escolha na lista de onde tirar exércitos.</p>';
-      else if (sel[1] == null) h += `<p>Escolha para qual vizinho seu mover.</p>`;
-      else {
-        const avail = S.troops[sel[0]] - 1 - (S.movedIn[sel[0]] || 0);
-        qty = Math.max(1, Math.min(Math.max(1, avail), qty));
-        h += avail < 1 ? `<p>${esc(T[sel[0]].name)} não tem exércitos livres para mover.</p>`
-          : `<p>${esc(T[sel[0]].name)} ⟶ ${esc(T[sel[1]].name)}</p>
-            <div class="step"><button data-a="qty" data-v="-1">−</button><b>${qty}</b><button data-a="qty" data-v="1">+</button><small>até ${avail}</small></div>
-            <button class="big" data-a="move">Mover</button>`;
+      ui.occ = false;
+      const a = sel[0] != null && mine(sel[0]) && S.troops[sel[0]] >= 2 ? sel[0] : null;
+      const b = a != null && sel[1] != null && !mine(sel[1]) && T[a].adj.includes(sel[1]) ? sel[1] : null;
+      const tail = `<div class="foot"><div class="row"><button class="sec" data-a="toMove">Remanejar</button><button class="sec" data-a="endTurn">Encerrar turno</button></div></div>`;
+      if (a == null) {
+        const items = T.map((x, t) => t).filter(t => mine(t) && S.troops[t] >= 2 && foes(t).length);
+        return scr('ataque', 'alist' + items.map(t => S.troops[t]).join(), `<div class="kick">Ataque · 1 de 3</div><h1>Atacar a partir de…</h1>
+          <div class="grow">${items.length ? listHTML({ kind: 'a', items, info: t => `${foes(t).length} alvo${foes(t).length > 1 ? 's' : ''}` }) : '<div class="center"><p class="sub">Nenhum território seu pode atacar agora.</p></div>'}</div>${tail}`);
       }
-      h += `<div class="row">${sel[0] != null ? '<button class="ghost" data-a="clear">Limpar</button>' : ''}<button class="main" data-a="endTurn">Encerrar turno</button></div>`;
-    }
-    P.innerHTML = h;
-
-    // seletor
-    const o = options(), pk = $('pick');
-    pk.classList.toggle('off', !o);
-    if (!o) {
-      $('wT').textContent = S.phase === 'lobby' ? 'Seleção de territórios' : !my.alive ? 'Eliminado' : myTurn() ? (S.pending ? 'Aguardando a defesa' : S.occupy ? 'Território conquistado' : 'Use os botões abaixo') : 'Vez de ' + cur.name;
-      $('wS').textContent = S.phase === 'lobby' ? 'Fica ativa na sua vez' : myTurn() ? (S.pending ? 'Os mísseis saem quando a defesa rolar' : 'Escolha a próxima ação embaixo') : 'Acompanhe no mapa';
-      curOpts = null; optKey = '';
-    } else {
-      $('pT').textContent = o.title;
-      $('pBack').classList.toggle('hide', sel[0] == null || S.phase === 'reforco');
-      $('pC').innerHTML = [sel[0] != null && chip(sel[0], '#fff'), sel[1] != null && chip(sel[1], '#ff4f4f')].filter(Boolean).join('');
-      curOpts = o;
-      const key = S.phase + o.step + o.items.join(',') + sel.join(',') + o.items.map(t => S.troops[t]).join(',');
-      if (key !== optKey) { optKey = key; drawOpts(); }
+      if (b == null) {
+        const items = foes(a);
+        return scr('ataque', 'blist' + a + items.map(t => S.troops[t] + '' + S.owner[t]).join(), `<div class="kick">Ataque · 2 de 3</div><h1>Atacar qual território?</h1>
+          <p class="sub">Vizinhos inimigos de ${esc(T[a].name)} (${S.troops[a]})</p>
+          <div class="grow">${listHTML({ kind: 'b', items, owner: true, info: t => S.players[S.owner[t]].name })}</div>
+          <div class="foot"><button class="link" data-a="back">Trocar origem</button></div>`);
+      }
+      const max = Math.min(3, S.troops[a] - 1), def = S.players[S.owner[b]];
+      return scr('ataque', 'conf' + a + b + S.troops[a] + S.troops[b], `<div class="kick">Ataque · 3 de 3</div><h1>Confirmar ataque</h1>
+        <div class="center"><div class="vs"><div style="border-color:${my.color}"><b>${S.troops[a]}</b><span>${esc(T[a].name)}</span></div><i>→</i>
+          <div style="border-color:${def.color}"><b>${S.troops[b]}</b><span>${esc(T[b].name)}</span></div></div>
+          <p class="sub">${esc(def.name)} defende com até ${Math.min(3, S.troops[b])} dado${Math.min(3, S.troops[b]) > 1 ? 's' : ''}.</p></div>
+        <div class="foot"><button class="go" data-a="attack" data-v="${max}">Atacar com ${max} dado${max > 1 ? 's' : ''} ${dieHTML(max, 'a')}</button>
+          ${max > 1 ? `<div class="row">${Array.from({ length: max - 1 }, (_, i) => `<button class="sec" data-a="attack" data-v="${i + 1}">${i + 1} dado${i ? 's' : ''}</button>`).join('')}</div>` : ''}
+          <button class="link" data-a="back">Trocar alvo</button></div>`);
     }
 
-    // defesa
+    /* ---------- remanejar ---------- */
+    if (S.phase === 'mover') {
+      const a = sel[0] != null && mine(sel[0]) && free(sel[0]) > 0 ? sel[0] : null;
+      const b = a != null && sel[1] != null && mine(sel[1]) && T[a].adj.includes(sel[1]) ? sel[1] : null;
+      const end = '<button class="go" data-a="endTurn">Encerrar turno</button>';
+      if (a == null) {
+        const items = T.map((x, t) => t).filter(t => mine(t) && free(t) > 0 && friends(t).length);
+        return scr('mover', 'mlist' + items.map(t => free(t)).join(), `<div class="kick">Remanejar · opcional</div><h1>Mover exércitos de…</h1>
+          <div class="grow">${items.length ? listHTML({ kind: 'a', items, info: t => `${free(t)} livre${free(t) > 1 ? 's' : ''}` }) : '<div class="center"><p class="sub">Nada para remanejar.</p></div>'}</div><div class="foot">${end}</div>`);
+      }
+      if (b == null) return scr('mover', 'mb' + a, `<div class="kick">Remanejar</div><h1>Mover para…</h1><p class="sub">Vizinhos seus de ${esc(T[a].name)}</p>
+        <div class="grow">${listHTML({ kind: 'b', items: friends(a) })}</div><div class="foot"><button class="link" data-a="back">Trocar origem</button></div>`);
+      const max = free(a); qty = Math.max(1, Math.min(max, qty));
+      return scr('mover', 'mq' + a + b + qty + max, `<div class="kick">Remanejar</div><h1>${esc(T[a].name)} → ${esc(T[b].name)}</h1>
+        <div class="center"><div class="step"><button data-a="qty" data-v="-1" ${qty <= 1 ? 'disabled' : ''}>−</button><b>${qty}</b><button data-a="qty" data-v="1" ${qty >= max ? 'disabled' : ''}>+</button></div>
+        <p class="sub">até ${max} (pelo menos 1 fica em ${esc(T[a].name)})</p></div>
+        <div class="foot"><button class="go" data-a="move">Mover ${qty}</button><button class="link" data-a="back">Trocar destino</button></div>`);
+    }
+    return scr('wait', 'none', '');
+  }
+
+  function render(force) {
+    if (S && me >= 0) {
+      const my = S.players[me];
+      document.documentElement.style.setProperty('--me', my.color);
+      $('cInfo').textContent = S.phase === 'lobby' ? `Mesa ${code}` : `${S.owner.filter(o => o === me).length} terr. · ${hand.length} cartas`;
+      $('bObj').classList.toggle('hide', !obj);
+    }
+    const sc = screen();
+    if (force || sc.key !== lastKey) {
+      const focused = document.activeElement?.id === 'q';
+      lastKey = sc.key; wiz.className = sc.cls; wiz.innerHTML = sc.html;
+      const qi = $('q'); if (qi) { qi.value = qv; drawOpts(); if (focused) qi.focus(); } else curOpts = null;
+    }
+
+    // defesa (tela cheia)
     const D = $('defend');
-    if (S.pending && S.owner[S.pending.to] === me) {
-      const left = Math.max(0, Math.ceil((S.pending.until - Date.now()) / 1000)), nd = Math.min(3, S.troops[S.pending.to]);
+    if (S && S.pending && S.owner[S.pending.to] === me) {
+      const cur = S.players[S.turn], left = Math.max(0, Math.ceil((S.pending.until - Date.now()) / 1000)), nd = Math.min(3, S.troops[S.pending.to]);
       if (D.classList.contains('hide')) navigator.vibrate?.([120, 60, 120, 60, 200]);
       D.classList.remove('hide');
       D.innerHTML = `<div class="box"><div class="shield">${nd}</div><h2>Ataque a ${esc(T[S.pending.to].name)}!</h2>
@@ -1125,20 +1141,22 @@ async function startPlayer(code, name) {
       $('bDef').onclick = () => { send({ type: 'defend' }); D.classList.add('hide'); navigator.vibrate?.(50); };
     } else D.classList.add('hide');
 
-    const B = S.battle;
+    // resultado da batalha (tela cheia, alguns segundos)
+    const B = S?.battle;
     if (B && B.id !== lastBattle && (B.atk === me || B.def === me)) {
       lastBattle = B.id;
-      const x = battleHTML(B), R = $('res'), mine = B.atk === me;
-      const good = mine ? B.lossD >= B.lossA : B.lossA >= B.lossD;
-      R.innerHTML = `<b style="font:700 18px var(--disp);color:${good ? '#7dffb0' : '#ff9b9b'}">${B.took ? (mine ? 'Território conquistado!' : 'Território perdido!') : good ? 'Boa rolagem!' : 'Rolagem ruim…'}</b>
+      const x = battleHTML(B), R = $('res'), mineB = B.atk === me;
+      const good = mineB ? B.lossD >= B.lossA : B.lossA >= B.lossD;
+      R.innerHTML = `<b style="color:${good ? '#7dffb0' : '#ff9b9b'}">${B.took ? (mineB ? 'Território conquistado!' : 'Território perdido!') : good ? 'Boa rolagem!' : 'Rolagem ruim…'}</b>
         <div class="dice anim">${x.ad}</div><div class="dice anim">${x.dd}</div><div class="r">${x.txt}</div>`;
       R.classList.remove('hide'); navigator.vibrate?.(B.took ? [80, 40, 200] : 60);
-      clearTimeout(resT); resT = setTimeout(() => R.classList.add('hide'), 3800);
+      clearTimeout(resT); resT = setTimeout(() => R.classList.add('hide'), 2600);
+      R.onclick = () => R.classList.add('hide');
     }
   }
 
   try { await connect(code); }
-  catch (e) { $('cInfo').textContent = 'Erro de conexão'; P.innerHTML = `<h2>Não consegui conectar</h2><p>${esc(e.message)}</p>`; return; }
+  catch (e) { $('cInfo').textContent = 'Erro de conexão'; wiz.innerHTML = `<div class="center"><h1>Não consegui conectar</h1><p class="sub">${esc(e.message)}</p></div>`; return; }
   const hello = () => sendAct({ type: 'hello', cid, name });
   room.onPeerJoin(p => sendAct({ type: 'hello', cid, name }, p));
   hello();
@@ -1150,10 +1168,10 @@ async function startPlayer(code, name) {
   });
   onState((d, peer) => {
     host = peer;
-    const wasTurn = S && S.turn === me && S.phase !== 'lobby';
+    const wasTurn = S && S.turn === me && S.phase !== 'lobby', ph = S?.phase;
     S = d; me = S.players.findIndex(p => p.cid === cid);
     sel = S.sel || [null, null];
-    const k = sel.join(','); if (k !== selKey) { selKey = k; qty = 1; }
+    if (ph !== S.phase) { ui.place = null; ui.trade = false; qv = ''; }
     if (me >= 0 && S.turn === me && !wasTurn && S.phase === 'reforco') { toast('Sua vez!'); navigator.vibrate?.(200); }
     render();
   });
